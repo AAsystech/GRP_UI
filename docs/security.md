@@ -1,0 +1,3 @@
+# GRP_UI security context
+
+This repository does not hold security approval or production credentials. Treat all citizen content and attachments as sensitive/untrusted. Use only synthetic data. Server-side authorization is authoritative; avoid exposing records outside the user's approved role and jurisdiction. Do not persist bearer tokens in browser localStorage, log personal data, or retain private caches across account or role changes. Follow only approved identity, consent, disclosure, retention and accessibility policy. Report security concerns for human review. See generated shared security context and ADR-006/010/012; their approvals remain pending as applicable.

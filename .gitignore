@@ -1,0 +1,22 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Future JavaScript tooling caches (source/lock files remain tracked)
+node_modules/
+.expo/
+.expo-shared/
+coverage/
+dist/
+web-build/
+
+# Editor / OS state
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+tmp/
