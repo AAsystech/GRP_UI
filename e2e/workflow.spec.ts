@@ -7,8 +7,23 @@ test('submits synthetic input through the live GRP backend', async ({ page }) =>
   await page.getByLabel('Description').fill('Water supply is interrupted on our street');
   await page.getByRole('button', { name: 'Preview request' }).click();
   await expect(page.getByText('Needs human review')).toBeVisible();
-  await expect(page.getByText('No official grievance created: no')).toBeVisible();
+  await expect(page.getByText('Official grievance created: No')).toBeVisible();
   await expect(page.getByText('Suggested category: water')).toBeVisible();
+});
+
+test('refreshes runtime status after the backend becomes unavailable', async ({ page }) => {
+  let requests = 0;
+  await page.route('**/api/v1/runtime/status', async (route) => {
+    requests += 1;
+    if (requests === 1) {
+      await route.fulfill({ json: { api: 'ready', database: 'ready', liquibase: 'tracking', workflow: 'ready', provider: 'deterministic-mock' } });
+    } else {
+      await route.abort();
+    }
+  });
+  await page.goto('/');
+  await expect(page.getByText('Backend: ready')).toBeVisible();
+  await expect(page.getByText('Backend: unavailable')).toBeVisible({ timeout: 12000 });
 });
 
 test('transports Telugu input through the live GRP backend', async ({ page }) => {

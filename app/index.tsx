@@ -10,8 +10,15 @@ export default function HomeScreen() {
   const [error, setError] = useState('');
   const [result, setResult] = useState<WorkflowResult | null>(null);
   const [runtime, setRuntime] = useState<RuntimeStatus | null>(null);
+  const [runtimeLoaded, setRuntimeLoaded] = useState(false);
 
-  useEffect(() => { getRuntimeStatus().then(setRuntime).catch(() => setRuntime(null)); }, []);
+  useEffect(() => {
+    let active = true;
+    const refresh = () => getRuntimeStatus().then((status) => { if (active) { setRuntime(status); setRuntimeLoaded(true); } }).catch(() => { if (active) { setRuntime(null); setRuntimeLoaded(true); } });
+    void refresh();
+    const timer = setInterval(refresh, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
 
   async function submit() {
     setLoading(true); setError(''); setResult(null);
@@ -27,9 +34,9 @@ export default function HomeScreen() {
         <Text accessibilityRole="header" style={styles.title}>Describe a local service issue</Text>
         <Text style={styles.help}>This preview uses synthetic text and a deterministic local workflow. It does not register a grievance.</Text>
         <View accessibilityLabel="Runtime status" style={styles.status}>
-          <Text>Backend: {runtime?.api ?? 'unavailable'}</Text>
-          <Text>PostgreSQL: {runtime?.database ?? 'unavailable'}</Text>
-          <Text>Liquibase: {runtime?.liquibase ?? 'unavailable'}</Text>
+          <Text>Backend: {runtimeLoaded ? runtime?.api ?? 'unavailable' : 'loading'}</Text>
+          <Text>PostgreSQL: {runtimeLoaded ? runtime?.database ?? 'unavailable' : 'loading'}</Text>
+          <Text>Liquibase: {runtimeLoaded ? runtime?.liquibase ?? 'unavailable' : 'loading'}</Text>
           <Text>LangGraph: {runtime?.workflow ?? 'unavailable'} · {runtime?.provider ?? 'not reported'}</Text>
         </View>
         <Text style={styles.label}>Language</Text>
@@ -42,7 +49,7 @@ export default function HomeScreen() {
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Preview request</Text>}
         </Pressable>
         {!!error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
-        {!!result && <View accessibilityLiveRegion="polite" style={styles.result}><Text style={styles.resultTitle}>Needs human review</Text><Text>{result.summary}</Text><Text>Suggested category: {result.category_hint}</Text><Text>No official grievance created: {result.official_grievance_created ? 'yes' : 'no'}</Text><Text style={styles.help}>Deterministic mock result; no decision was made.</Text></View>}
+        {!!result && <View accessibilityLiveRegion="polite" style={styles.result}><Text style={styles.resultTitle}>Needs human review</Text><Text>{result.summary}</Text><Text>Suggested category: {result.category_hint}</Text><Text>Official grievance created: {result.official_grievance_created ? 'Yes' : 'No'}</Text><Text style={styles.help}>Deterministic mock result; no decision was made.</Text></View>}
       </View>
     </ScrollView>
   );
