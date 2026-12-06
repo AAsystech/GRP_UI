@@ -1,0 +1,41 @@
+{
+  "name": "grp-ui",
+  "version": "0.1.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "web": "expo start --web",
+    "web:build": "expo export --platform web",
+    "typecheck": "tsc --noEmit",
+    "api:generate": "swagger-typescript-api generate --path ../GRP_AIENGINE/contracts/openapi.json --output src/api --name schema.ts --no-client --route-types --sort-types",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "58.0.18",
+    "expo": "58.1.1",
+    "expo-asset": "58.0.21",
+    "expo-constants": "58.0.16",
+    "expo-font": "58.0.12",
+    "expo-linking": "58.0.17",
+    "expo-router": "58.0.34",
+    "expo-splash-screen": "58.0.15",
+    "expo-status-bar": "58.0.5",
+    "expo-symbols": "58.0.5",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-gesture-handler": "3.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-screens": "4.30.1",
+    "react-native-web": "0.21.4",
+    "react-native-worklets": "0.13.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/react": "19.3.3",
+    "swagger-typescript-api": "13.15.0",
+    "typescript": "6.0.3"
+  }
+}
