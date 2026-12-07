@@ -1,5 +1,11 @@
-# GRP_UI
+﻿# GRP_UI
 Cross-platform Government Resource Planning frontend for web, iOS and Android using React Native, Expo and TypeScript.
 
 ## Repository foundation
-GRP_UI owns the user experience, accessibility and design system. GRP_AIENGINE owns shared business/system context and API contracts; GRP_DB owns schema and migrations. Read `AGENTS.md` and generated `docs/shared/context/` before work. The technical direction proposes Expo/React Native, but no UI runtime, package dependencies, build commands or release process are initialized or validated here. Use approved specs and synthetic data only. Shared mirror changes originate in AIENGINE; from the workspace root use `python GRP_AIENGINE/scripts/sync_context.py --check` to verify them.
+GRP_UI owns the frontend implementation. GRP_AIENGINE is the canonical owner of shared context and API contracts. Read `AGENTS.md`, shared context and the security/conventions documents before work.
+
+## Local DEV-01 runtime
+
+This synthetic preview uses Expo Router, React Native, React Native Web and strict TypeScript. From `GRP_AIENGINE`, `./start-local.ps1` starts the integrated local stack and `./stop-local.ps1` stops its processes while retaining the PostgreSQL volume. Install pinned packages with `npm ci`; regenerate the backend OpenAPI artifact with `uv run python scripts/export_openapi.py` from AIENGINE, then run `npm run api:generate` here. Set `EXPO_PUBLIC_API_URL` only to a reachable backend URL; the Android emulator defaults to `10.0.2.2` while web defaults to localhost. Build web with `EXPO_OFFLINE=1 npm run web:build`, check TypeScript with `npm run typecheck`, and run browser integration tests with `npm run e2e` against the running local backend.
+
+`src/api/schema.ts` is generated from `GRP_AIENGINE/contracts/openapi.json` and must not be edited by hand. Runtime status is fetched from the backend. The UI never connects directly to PostgreSQL or enforces policy, authorization, SLA or government decisions. Use synthetic data. Verify synchronized context from the workspace root with `python GRP_AIENGINE/scripts/sync_context.py --check`.
