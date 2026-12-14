@@ -10,6 +10,44 @@
  * ---------------------------------------------------------------
  */
 
+/** AIIntakeRequest */
+export interface AIIntakeRequest {
+  /** Language */
+  language: "en" | "te";
+  /**
+   * Text
+   * @minLength 1
+   * @maxLength 5000
+   */
+  text: string;
+}
+
+/** AdminStaffOption */
+export interface AdminStaffOption {
+  /** Label */
+  label: string;
+  /** Option Id */
+  option_id: number;
+  /** Option Type */
+  option_type: "DEPARTMENT" | "DESIGNATION";
+}
+
+/** AdminStaffOptions */
+export interface AdminStaffOptions {
+  /** Departments */
+  departments: AdminStaffOption[];
+  /** Designations */
+  designations: AdminStaffOption[];
+}
+
+/** ApplicationAccess */
+export interface ApplicationAccess {
+  /** Permissions */
+  permissions: string[];
+  /** Roles */
+  roles: string[];
+}
+
 /** AreaOption */
 export interface AreaOption {
   /** Country Id */
@@ -49,6 +87,61 @@ export interface EmailVerifyRequest {
   otp: string;
 }
 
+/** GrievanceRecord */
+export interface GrievanceRecord {
+  /** Area Label */
+  area_label: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Current Status */
+  current_status: string;
+  /** Description */
+  description: string;
+  /** Incident Area Id */
+  incident_area_id: number;
+  /** Language Code */
+  language_code: string;
+  /** Ticket Id */
+  ticket_id: number;
+  /** Ticket Number */
+  ticket_number: string;
+  /** Title */
+  title: string;
+}
+
+/** GrievanceSubmitRequest */
+export interface GrievanceSubmitRequest {
+  /**
+   * Description
+   * @minLength 1
+   * @maxLength 10000
+   */
+  description: string;
+  /**
+   * Idempotency Key
+   * @format uuid
+   */
+  idempotency_key: string;
+  /**
+   * Incident Area Id
+   * @exclusiveMin 0
+   */
+  incident_area_id: number;
+  /** Language */
+  language: "en" | "te";
+  /** Source Channel */
+  source_channel: "WEB" | "MOBILE";
+  /**
+   * Title
+   * @minLength 1
+   * @maxLength 200
+   */
+  title: string;
+}
+
 /** HTTPValidationError */
 export interface HTTPValidationError {
   /** Detail */
@@ -65,6 +158,28 @@ export interface IntakePreview {
    * @maxLength 5000
    */
   text: string;
+}
+
+/** IntakeUnderstanding */
+export interface IntakeUnderstanding {
+  /** Clarification Question */
+  clarification_question: string | null;
+  /** Language */
+  language: "en" | "te" | "unknown";
+  /**
+   * Subject
+   * @minLength 1
+   * @maxLength 200
+   */
+  subject: string;
+  /**
+   * Summary
+   * @minLength 1
+   * @maxLength 1000
+   */
+  summary: string;
+  /** Uncertainty */
+  uncertainty: string | null;
 }
 
 /** LoginChallengeRequest */
@@ -224,9 +339,123 @@ export interface RuntimeStatus {
   /** Liquibase */
   liquibase: "tracking" | "unavailable";
   /** Provider */
-  provider: "deterministic-mock";
+  provider: "deterministic-mock" | "openrouter";
   /** Workflow */
   workflow: "ready" | "unavailable";
+}
+
+/** StaffDashboard */
+export interface StaffDashboard {
+  /** Department Names */
+  department_names: string[];
+  /** Designation */
+  designation: string;
+  /** First Name */
+  first_name: string;
+  /** Last Name */
+  last_name: string;
+  /** Permissions */
+  permissions: string[];
+  /** Preferred Language */
+  preferred_language: "en" | "te";
+  /** Roles */
+  roles: string[];
+  /** Work Queue */
+  work_queue: StaffQueueItem[];
+}
+
+/** StaffProvisionRequest */
+export interface StaffProvisionRequest {
+  /** Application Role */
+  application_role: "OFFICER" | "SUPERVISOR";
+  /**
+   * Department Id
+   * @exclusiveMin 0
+   */
+  department_id: number;
+  /**
+   * Designation Role Id
+   * @exclusiveMin 0
+   */
+  designation_role_id: number;
+  /**
+   * Employee Number
+   * @minLength 1
+   * @maxLength 100
+   */
+  employee_number: string;
+  /**
+   * First Name
+   * @minLength 1
+   * @maxLength 100
+   */
+  first_name: string;
+  /**
+   * Jurisdiction Area Ids
+   * @maxItems 20
+   * @minItems 1
+   */
+  jurisdiction_area_ids: number[];
+  /**
+   * Last Name
+   * @minLength 1
+   * @maxLength 100
+   */
+  last_name: string;
+  /** Mobile */
+  mobile: string;
+  /** Official Email */
+  official_email: string;
+}
+
+/** StaffQueueItem */
+export interface StaffQueueItem {
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Current Status */
+  current_status: string;
+  /** Priority */
+  priority: string | null;
+  /** Ticket Id */
+  ticket_id: number;
+  /** Ticket Number */
+  ticket_number: string;
+  /** Title */
+  title: string | null;
+}
+
+/** StaffVerificationCompleteRequest */
+export interface StaffVerificationCompleteRequest {
+  /**
+   * Challenge Id
+   * @format uuid
+   */
+  challenge_id: string;
+  /**
+   * Contact
+   * @minLength 3
+   * @maxLength 320
+   */
+  contact: string;
+  /**
+   * Otp
+   * @minLength 4
+   * @maxLength 9
+   */
+  otp: string;
+}
+
+/** StaffVerificationRequest */
+export interface StaffVerificationRequest {
+  /**
+   * Contact
+   * @minLength 3
+   * @maxLength 320
+   */
+  contact: string;
 }
 
 /** ValidationError */
@@ -356,6 +585,156 @@ export namespace Api {
   /**
    * No description
    * @tags identity
+   * @name IdentityAccessApiV1IdentityAccessGet
+   * @summary Identity Access
+   * @request GET:/api/v1/identity/access
+   */
+  export namespace IdentityAccessApiV1IdentityAccessGet {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = ApplicationAccess;
+  }
+
+  /**
+   * @description One-time local development bootstrap for the first fully verified citizen.
+   * @tags administration
+   * @name BootstrapFirstAdministratorApiV1AdminBootstrapPost
+   * @summary Bootstrap First Administrator
+   * @request POST:/api/v1/admin/bootstrap
+   */
+  export namespace BootstrapFirstAdministratorApiV1AdminBootstrapPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags administration
+   * @name AdminProvisionCitizenApiV1AdminCitizensPost
+   * @summary Admin Provision Citizen
+   * @request POST:/api/v1/admin/citizens
+   */
+  export namespace AdminProvisionCitizenApiV1AdminCitizensPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = RegistrationRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags identity
+   * @name ProvisionedCitizenChallengeApiV1IdentityProvisionedCitizenChallengesPost
+   * @summary Provisioned Citizen Challenge
+   * @request POST:/api/v1/identity/provisioned-citizen/challenges
+   */
+  export namespace ProvisionedCitizenChallengeApiV1IdentityProvisionedCitizenChallengesPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = LoginChallengeRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags identity
+   * @name ProvisionedCitizenVerifyApiV1IdentityProvisionedCitizenVerifyPost
+   * @summary Provisioned Citizen Verify
+   * @request POST:/api/v1/identity/provisioned-citizen/verify
+   */
+  export namespace ProvisionedCitizenVerifyApiV1IdentityProvisionedCitizenVerifyPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = LoginVerifyRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags administration
+   * @name AdminStaffOptionsApiV1AdminStaffOptionsGet
+   * @summary Admin Staff Options
+   * @request GET:/api/v1/admin/staff/options
+   */
+  export namespace AdminStaffOptionsApiV1AdminStaffOptionsGet {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = AdminStaffOptions;
+  }
+
+  /**
+   * No description
+   * @tags administration
+   * @name AdminProvisionStaffApiV1AdminStaffPost
+   * @summary Admin Provision Staff
+   * @request POST:/api/v1/admin/staff
+   */
+  export namespace AdminProvisionStaffApiV1AdminStaffPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StaffProvisionRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags identity
+   * @name StaffVerificationChallengeApiV1IdentityStaffVerificationChallengesPost
+   * @summary Staff Verification Challenge
+   * @request POST:/api/v1/identity/staff-verification/challenges
+   */
+  export namespace StaffVerificationChallengeApiV1IdentityStaffVerificationChallengesPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StaffVerificationRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags identity
+   * @name StaffVerificationCompleteApiV1IdentityStaffVerificationVerifyPost
+   * @summary Staff Verification Complete
+   * @request POST:/api/v1/identity/staff-verification/verify
+   */
+  export namespace StaffVerificationCompleteApiV1IdentityStaffVerificationVerifyPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StaffVerificationCompleteRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags staff
+   * @name StaffDashboardApiV1StaffDashboardGet
+   * @summary Staff Dashboard
+   * @request GET:/api/v1/staff/dashboard
+   */
+  export namespace StaffDashboardApiV1StaffDashboardGet {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = StaffDashboard;
+  }
+
+  /**
+   * No description
+   * @tags identity
    * @name EmailChallengeApiV1IdentityEmailChallengesPost
    * @summary Email Challenge
    * @request POST:/api/v1/identity/email/challenges
@@ -396,6 +775,57 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags ai
+   * @name UnderstandIntakeApiV1AiIntakeUnderstandingPost
+   * @summary Understand Intake
+   * @request POST:/api/v1/ai/intake/understanding
+   */
+  export namespace UnderstandIntakeApiV1AiIntakeUnderstandingPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = AIIntakeRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = IntakeUnderstanding;
+  }
+
+  /**
+   * No description
+   * @tags grievances
+   * @name SubmitGrievanceApiV1GrievancesPost
+   * @summary Submit Grievance
+   * @request POST:/api/v1/grievances
+   */
+  export namespace SubmitGrievanceApiV1GrievancesPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = GrievanceSubmitRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags grievances
+   * @name ListCitizenGrievancesApiV1GrievancesGet
+   * @summary List Citizen Grievances
+   * @request GET:/api/v1/grievances
+   */
+  export namespace ListCitizenGrievancesApiV1GrievancesGet {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Language
+       * @default "en"
+       */
+      language?: "en" | "te";
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GrievanceRecord[];
   }
 
   /**

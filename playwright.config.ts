@@ -9,6 +9,9 @@ const webUrl = `http://127.0.0.1:${webPort}`;
 
 export default defineConfig({
   testDir: './e2e',
+  // Expo web runs a shared React Native renderer; parallel pages can race that
+  // singleton and make otherwise independent route tests nondeterministic.
+  workers: 1,
   use: { baseURL: webUrl, browserName: 'chromium' },
   webServer: {
     command: `npm run web -- --port ${webPort}`,

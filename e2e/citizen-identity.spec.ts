@@ -28,14 +28,13 @@ test('citizen registration, separate login, profile edit and email verification'
     if (path.endsWith('/identity/me')) return signedIn ? json({ first_name: firstName, last_name: 'Citizen', address_line1: 'Test address', address_line2: null, postal_code: '500001', preferred_language: 'en', email: 'test@example.invalid', email_verified: emailVerified }) : json({ detail: 'unavailable' }, 401);
     return json({ detail: 'unexpected' }, 404);
   });
-  await page.goto('/dev-demo');
-  await expect(page.getByText('Describe a local service issue')).toBeVisible();
-  await page.goto('/');
+  await page.goto('/signin');
   await page.getByRole('button', { name: 'New citizen? Register' }).click();
   await page.getByLabel('First name').fill('Synthetic');
   await page.getByLabel('Last name').fill('Citizen');
   await page.getByLabel('Mobile number', { exact: true }).fill('2025550198');
   await page.getByLabel('Email (optional)').fill('test@example.invalid');
+  await page.getByRole('button', { name: 'Choose country' }).click();
   for (const label of ['India', 'Test state', 'Test district', 'Test mandal', 'Test local body', 'Test village']) await page.getByRole('button', { name: label, exact: true }).click();
   await page.getByLabel('Address line 1').fill('Test address');
   await page.getByLabel('PIN / Postal code').fill('500001');
@@ -59,5 +58,5 @@ test('citizen registration, separate login, profile edit and email verification'
   await page.getByRole('button', { name: 'Verify email' }).click();
   await page.getByLabel('Email verification code').fill('123456');
   await page.getByRole('button', { name: 'Verify code' }).click();
-  await expect(page.getByText('test@example.invalid — Verified')).toBeVisible();
+  await expect(page.getByText(/test@example\.invalid.*Verified/)).toBeVisible();
 });

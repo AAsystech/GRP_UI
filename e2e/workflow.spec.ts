@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('submits synthetic input through the live GRP backend', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/dev-demo');
   await expect(page.getByText('PostgreSQL: ready')).toBeVisible();
   await expect(page.getByText('Liquibase: tracking')).toBeVisible();
   await page.getByLabel('Description').fill('Water supply is interrupted on our street');
@@ -21,13 +21,13 @@ test('refreshes runtime status after the backend becomes unavailable', async ({ 
       await route.abort();
     }
   });
-  await page.goto('/');
+  await page.goto('/dev-demo');
   await expect(page.getByText('Backend: ready')).toBeVisible();
   await expect(page.getByText('Backend: unavailable')).toBeVisible({ timeout: 12000 });
 });
 
 test('transports Telugu input through the live GRP backend', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/dev-demo');
   await page.getByRole('button', { name: 'తెలుగు' }).click();
   await page.getByLabel('Description').fill('మా గ్రామంలో నీటి సరఫరా లేదు');
   await page.getByRole('button', { name: 'Preview request' }).click();
@@ -37,7 +37,7 @@ test('transports Telugu input through the live GRP backend', async ({ page }) =>
 
 test('shows a useful error when the backend is unavailable', async ({ page }) => {
   await page.route('**/api/v1/runtime/workflow', (route) => route.abort());
-  await page.goto('/');
+  await page.goto('/dev-demo');
   await page.getByLabel('Description').fill('Synthetic road damage example');
   await page.getByRole('button', { name: 'Preview request' }).click();
   await expect(page.getByRole('alert')).toContainText('service is unavailable');

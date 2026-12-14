@@ -4,6 +4,7 @@ test('registration geography follows the seeded database and survives a language
   await page.goto('/signin');
   await page.getByRole('button', { name: 'New citizen? Register' }).click();
   await page.getByLabel('First name').fill('Synthetic');
+  await page.getByRole('button', { name: 'Choose country' }).click();
   await page.getByRole('button', { name: 'India', exact: true }).click();
   await page.getByRole('button', { name: 'Andhra Pradesh', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Alluri Sitharama Raju', exact: true })).toBeVisible();
