@@ -549,7 +549,7 @@ export interface RuntimeStatus {
   /** Api */
   api: "ready";
   /** Content Ai */
-  content_ai: "ready" | "approval_pending" | "unavailable";
+  content_ai: "ready" | "synthetic_only" | "approval_pending" | "unavailable";
   /** Database */
   database: "ready" | "unavailable";
   /** Liquibase */
@@ -1375,6 +1375,21 @@ export namespace Api {
     export type RequestBody = IntakePreview;
     export type RequestHeaders = {};
     export type ResponseBody = WorkflowResult;
+  }
+
+  /**
+   * @description Exercise the configured provider using a fixed fictional narrative only.
+   * @tags development
+   * @name OpenrouterSyntheticSmokeApiV1DevOpenrouterSyntheticSmokePost
+   * @summary Openrouter Synthetic Smoke
+   * @request POST:/api/v1/dev/openrouter/synthetic-smoke
+   */
+  export namespace OpenrouterSyntheticSmokeApiV1DevOpenrouterSyntheticSmokePost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
   }
 
   /**

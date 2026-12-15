@@ -59,10 +59,17 @@ export default function SignInScreen() {
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const cropStyle = document.createElement('style');
-    cropStyle.textContent = 'img[src*="fixzup-art.webp"] { object-position: 100% 50% !important; }';
+    const artPosition = wide ? '100% 50%' : '100% 0%';
+    const shade = wide
+      ? 'linear-gradient(90deg,rgba(18,18,18,.42),transparent 65%)'
+      : 'linear-gradient(180deg,#17161c44 0,#17161c22 150px,#24231e 340px)';
+    cropStyle.textContent = `#fixzup-hero-art { width:100% !important; height:100% !important; }
+      #fixzup-hero-art img, img[src*="fixzup-art.webp"] { width:100% !important; height:100% !important; object-fit:cover !important; object-position:${artPosition} !important; }
+      #fixzup-hero-shade { background:${shade} !important; }
+      #fixzup-brand-intro { ${wide ? '' : 'background:linear-gradient(90deg,#17161caa,transparent) !important;'} }`;
     document.head.appendChild(cropStyle);
     return () => cropStyle.remove();
-  }, []);
+  }, [wide]);
   function profile(): RegistrationRequest | null {
     const find = (kind: string) => geo?.areas.find((item) => item.kind === kind)?.id;
     const state = find('STATE'), district = find('DISTRICT'), sub = find('SUB_DISTRICT'), local = find('LOCAL_BODY');
@@ -110,19 +117,11 @@ export default function SignInScreen() {
         onChangeText={(value) => setValues((current) => ({ ...current, [key]: value }))} style={styles.input} />
     </View>
   );
-  const intro = <View style={[styles.intro, !wide && styles.introMobile]}>
-    <View style={styles.heroWordmark}><Image accessibilityLabel="FixZup" source={require('../assets/fixzup-logo.png')} style={styles.heroLogo} resizeMode="contain" />
-      <Text style={styles.wordmark}>Fix<Text style={styles.wordmarkAccent}>Z</Text>up</Text></View>
-    <Text style={styles.tagline}>{t.seeSaySolve}</Text>
-    <Text style={styles.serviceLine}>{t.services}</Text>
-    <Text style={styles.companyLine}>{t.company}</Text>
-  </View>;
-
   return <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} keyboardShouldPersistTaps="handled">
-    <View style={styles.header}>
+      <View style={[styles.header, !wide && styles.headerMobile]}>
       <View style={styles.headerBrand}>
-        <Image accessibilityLabel="FixZup" source={require('../assets/fixzup-logo.png')} style={styles.headerLogo} resizeMode="contain" />
-        <Text style={styles.headerWordmark}>FixZup</Text>
+        <Image accessibilityLabel="FixZup" source={require('../assets/fixzup-logo.png')} style={[styles.headerLogo, !wide && styles.headerLogoMobile]} resizeMode="contain" />
+        <Text style={[styles.headerWordmark, !wide && styles.headerWordmarkMobile]}>FixZup</Text>
         {wide && <View style={styles.headerCaption}><Text style={styles.headerCaptionText}>{t.services}</Text><Text style={styles.headerCaptionSmall}>Citizen services</Text></View>}
       </View>
       <View style={styles.languageGroup}>
@@ -133,11 +132,19 @@ export default function SignInScreen() {
       </View>
     </View>
     <View style={[styles.hero, wide && { minHeight: Math.max(height - 76, 680) }]}>
-      <ImageBackground accessibilityIgnoresInvertColors source={require('../assets/fixzup-art.webp')} style={[styles.heroArt, wide ? styles.heroArtWide : styles.heroArtMobile]} resizeMode="cover" />
-      <View pointerEvents="none" style={[styles.heroShade, wide ? styles.heroShadeWide : styles.heroShadeMobile]} />
+      <ImageBackground nativeID="fixzup-hero-art" accessibilityIgnoresInvertColors source={require('../assets/fixzup-art.webp')} style={[styles.heroArt, wide ? styles.heroArtWide : styles.heroArtMobile]} resizeMode="cover" />
+      <View nativeID="fixzup-hero-shade" pointerEvents="none" style={[styles.heroShade, wide ? styles.heroShadeWide : styles.heroShadeMobile]} />
       <View style={[styles.heroContent, wide ? styles.heroContentWide : styles.heroContentMobile]}>
-        {intro}
-        <View style={styles.card}>
+        <View nativeID="fixzup-brand-intro" style={[styles.intro, !wide && styles.introMobile]}>
+          <View style={[styles.heroWordmark, !wide && styles.heroWordmarkMobile]}>
+            <Image accessibilityLabel="FixZup" source={require('../assets/fixzup-logo.png')} style={[styles.heroLogo, !wide && styles.heroLogoMobile]} resizeMode="contain" />
+            <Text style={[styles.wordmark, !wide && styles.wordmarkMobile]}>Fix<Text style={styles.wordmarkAccent}>Z</Text>up</Text>
+          </View>
+          <Text style={styles.tagline}>{t.seeSaySolve}</Text>
+          <Text style={styles.serviceLine}>{t.services}</Text>
+          <Text style={styles.companyLine}>{t.company}</Text>
+        </View>
+        <View style={[styles.card, !wide && styles.cardMobile]}>
           <Text accessibilityRole="header" style={styles.title}>{registration ? t.title : t.signIn}</Text>
           {!registration && !challenge && <Text style={styles.description}>{emailLogin ? t.emailDescription : t.description}</Text>}
           {!challenge && (registration ? <>{field('first', t.first)}{field('last', t.last)}{field('mobile', t.mobile)}{field('email', t.email)}<GeographyPicker language={language} onChange={setGeo} />{field('address1', t.address1)}{field('address2', t.address2)}{field('postal', t.postal)}</> : <>
@@ -171,27 +178,37 @@ export default function SignInScreen() {
         </View>
       </View>
     </View>
+    <View style={styles.footer}>
+      <Text style={styles.footerText}>FixZup · Citizen services</Text>
+      <Text style={styles.footerBrand}>A product of AA Sys Technologies</Text>
+    </View>
   </ScrollView>;
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#24231e' }, pageContent: { flexGrow: 1 },
   header: { minHeight: 76, paddingHorizontal: 24, paddingVertical: 10, backgroundColor: '#17161C', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
+  headerMobile: { minHeight: 65, paddingHorizontal: 16, paddingVertical: 8 },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 9 }, headerLogo: { width: 38, height: 38 }, headerWordmark: { color: '#fff', fontSize: 24, fontWeight: '900', letterSpacing: -1 },
+  headerLogoMobile: { width: 32, height: 32 }, headerWordmarkMobile: { fontSize: 21 },
   headerCaption: { marginLeft: 8, borderLeftWidth: 1, borderLeftColor: '#777780', paddingLeft: 12 }, headerCaptionText: { color: '#fff', fontSize: 13 }, headerCaptionSmall: { color: '#C5C5C8', fontSize: 11, marginTop: 2 },
   languageGroup: { flexDirection: 'row', borderWidth: 1, borderColor: '#777780', borderRadius: 11, overflow: 'hidden', backgroundColor: '#fff' },
   language: { paddingHorizontal: 13, paddingVertical: 9, minHeight: 44, justifyContent: 'center', backgroundColor: '#fff' }, selected: { backgroundColor: '#C5FF43' },
   languageText: { color: '#17161C', fontWeight: '600' }, selectedText: { color: '#17161C', fontWeight: '700' },
   hero: { flexGrow: 1, backgroundColor: '#24231e', position: 'relative' }, heroArt: { position: 'absolute', left: 0, right: 0, top: 0 },
-  heroArtWide: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }, heroArtMobile: { height: 340 },
+  heroArtWide: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, width: '100%', height: '100%' }, heroArtMobile: { height: 340, width: '100%' },
   heroShade: { position: 'absolute', left: 0, right: 0, top: 0 }, heroShadeWide: { left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(23,22,28,0.20)' },
   heroShadeMobile: { height: 340, backgroundColor: 'rgba(23,22,28,0.30)' },
   heroContent: { width: '100%', maxWidth: 1400, alignSelf: 'center', gap: 16 }, heroContentWide: { flexGrow: 1, justifyContent: 'center', alignItems: 'flex-start', paddingHorizontal: 81, paddingVertical: 32 },
-  heroContentMobile: { paddingHorizontal: 16, paddingTop: 18, paddingBottom: 28, alignItems: 'center' },
+  heroContentMobile: { paddingHorizontal: 16, paddingTop: 29, paddingBottom: 28, alignItems: 'center' },
+  footer: { minHeight: 58, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: '#f2f2f4', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  footerText: { color: '#62616b', fontSize: 12 }, footerBrand: { color: '#62616b', fontSize: 12, fontWeight: '600' },
   intro: { width: '100%', maxWidth: 480, gap: 4 }, introMobile: { minHeight: 235, justifyContent: 'flex-end', paddingHorizontal: 14, paddingBottom: 10 },
+  heroWordmarkMobile: { gap: 8 }, heroLogoMobile: { width: 44, height: 44 }, wordmarkMobile: { fontSize: 39, letterSpacing: -2 },
   heroWordmark: { flexDirection: 'row', alignItems: 'center', gap: 12 }, heroLogo: { width: 60, height: 60 }, wordmark: { color: '#fff', fontSize: 62, fontWeight: '900', letterSpacing: -4, textShadowColor: '#0008', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 8 }, wordmarkAccent: { color: '#C5FF43' },
   tagline: { color: '#C5FF43', fontSize: 23, fontWeight: '800', marginTop: 8 }, serviceLine: { color: '#f1f1f2', fontSize: 16, marginTop: 2 }, companyLine: { color: '#dedee2', fontSize: 13, marginTop: 5 },
   card: { width: '100%', maxWidth: 480, alignSelf: 'flex-start', backgroundColor: '#fff', borderWidth: 1, borderColor: '#dedee2', borderRadius: 24, padding: 27, gap: 14 },
+  cardMobile: { padding: 20 },
   title: { fontSize: 28, fontWeight: '700', color: '#17161C', letterSpacing: -0.7 }, description: { color: '#62616b', lineHeight: 22 }, field: { gap: 6 }, label: { fontWeight: '600', color: '#17161C', fontSize: 13 },
   countrySelect: { minHeight: 48, borderWidth: 1, borderColor: '#b9b9c2', borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff' }, countryText: { color: '#17161C' }, countryArrow: { color: '#17161C', fontSize: 18 }, countryOption: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 12, borderWidth: 1, borderColor: '#dedee2', borderRadius: 9 },
   input: { minHeight: 48, borderWidth: 1, borderColor: '#b9b9c2', borderRadius: 10, padding: 11, color: '#17161C', backgroundColor: '#fff' },
