@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+﻿import { expect, test } from '@playwright/test';
 
 // Browser interaction test: backend responses are synthetic and cannot send OTPs.
 test('citizen registration, separate login, profile edit and email verification', async ({ page }) => {
@@ -46,17 +46,52 @@ test('citizen registration, separate login, profile edit and email verification'
   await page.getByRole('button', { name: 'Verify code' }).click();
   await expect(page.getByText('Registration complete. Sign in with a new verification code.')).toBeVisible();
   expect(signedIn).toBe(false);
-  await page.getByLabel('Mobile number or email').fill('+12025550198');
-  await page.getByRole('button', { name: 'Send verification code' }).click();
+  await page.getByLabel('Mobile number').fill('+12025550198');
+  await page.getByRole('button', { name: 'Send OTP' }).click();
   await page.getByLabel('Verification code').fill('123456');
   await page.getByRole('button', { name: 'Verify code' }).click();
-  await expect(page.getByText('Welcome, Synthetic')).toBeVisible();
-  await page.getByRole('button', { name: 'Edit profile' }).click();
+  await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Profile' }).click();
   await page.getByLabel('First name').fill('Updated');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Welcome, Updated')).toBeVisible();
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Your profile was updated.')).toBeVisible();
   await page.getByRole('button', { name: 'Verify email' }).click();
   await page.getByLabel('Email verification code').fill('123456');
   await page.getByRole('button', { name: 'Verify code' }).click();
   await expect(page.getByText(/test@example\.invalid.*Verified/)).toBeVisible();
+});
+
+test('sign-in offers separate mobile and verified-email OTP entry', async ({ page }) => {
+  let requestedContact = '';
+  await page.route('**/api/v1/**', async (route) => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    const json = (body: unknown, status = 200) => route.fulfill({ status, json: body, headers: {
+      'Access-Control-Allow-Origin': route.request().headers().origin ?? 'http://127.0.0.1:8082',
+      'Access-Control-Allow-Credentials': 'true',
+    } });
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: {
+      'Access-Control-Allow-Origin': 'http://127.0.0.1:8082', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Credentials': 'true',
+    } });
+    if (path.endsWith('/geography/countries')) return json([{ id: 1, code: 'IND', label: 'India' }]);
+    if (path.endsWith('/identity/login/challenges')) {
+      requestedContact = route.request().postDataJSON().contact;
+      return json({ challenge_id: 'email-login' });
+    }
+    if (path.endsWith('/identity/login/verify')) return json({ status: 'authenticated', landing: 'citizen' });
+    if (path.endsWith('/identity/me')) return json({ first_name: 'Synthetic', last_name: 'Citizen', address_line1: 'Test address',
+      address_line2: null, postal_code: '500001', preferred_language: 'en', email: 'synthetic@example.invalid', email_verified: true });
+    return json({ detail: 'unexpected' }, 404);
+  });
+
+  await page.goto('/signin');
+  await expect(page.getByText('India', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Use verified email instead' }).click();
+  await page.getByLabel('Verified email address').fill('synthetic@example.invalid');
+  await page.getByRole('button', { name: 'Send OTP' }).click();
+  await page.getByLabel('Verification code').fill('123456');
+  await page.getByRole('button', { name: 'Verify code' }).click();
+  await expect(page).toHaveURL(/\/citizen$/);
+  expect(requestedContact).toBe('synthetic@example.invalid');
 });

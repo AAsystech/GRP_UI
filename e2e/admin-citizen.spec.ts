@@ -1,4 +1,4 @@
-import { expect, test, type Route } from '@playwright/test';
+﻿import { expect, test, type Route } from '@playwright/test';
 
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, json: body, headers: {
@@ -29,7 +29,7 @@ test('administrator creates pending citizen, citizen verifies mobile, then signs
     if (path.endsWith('/staff/dashboard')) return json(route, { first_name: 'Synthetic', last_name: 'Admin',
       preferred_language: 'en', designation: 'Administrator', department_names: [], roles: ['ADMINISTRATOR'],
       permissions: ['CITIZEN_PROVISION'], work_queue: [] });
-    if (path.endsWith('/geography/countries')) return json(route, [{ id: 1, code: 'IN', label: 'India' }]);
+    if (path.endsWith('/geography/countries')) return json(route, [{ id: 1, code: 'IND', label: 'India' }]);
     if (path.endsWith('/geography/areas')) {
       const parent = url.searchParams.get('parent_id');
       return json(route, (parent === null ? [areas[0]] : areas.filter((area) => area.parent_id === Number(parent)))
@@ -73,10 +73,10 @@ test('administrator creates pending citizen, citizen verifies mobile, then signs
   expect(otpSends).toBe(1); expect(activations).toBe(1);
 
   await page.goto('/signin');
-  await page.getByLabel('Mobile number or email').fill('+12025550202');
-  await page.getByRole('button', { name: 'Send verification code' }).click();
+  await page.getByLabel('Mobile number').fill('+12025550202');
+  await page.getByRole('button', { name: 'Send OTP' }).click();
   await page.getByLabel('Verification code').fill('654321');
   await page.getByRole('button', { name: 'Verify code' }).click();
-  await expect(page.getByText('Welcome, Synthetic')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How can we help?' })).toBeVisible();
   expect(loginChallenge).toBe(1);
 });

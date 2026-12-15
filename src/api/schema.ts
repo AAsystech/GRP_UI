@@ -12,14 +12,118 @@
 
 /** AIIntakeRequest */
 export interface AIIntakeRequest {
+  /**
+   * Clarification History
+   * @maxItems 5
+   */
+  clarification_history?: ClarificationExchange[];
+  /**
+   * External Ai Consent
+   * @default false
+   */
+  external_ai_consent?: boolean;
   /** Language */
   language: "en" | "te";
   /**
    * Text
    * @minLength 1
-   * @maxLength 5000
+   * @maxLength 10000
    */
   text: string;
+}
+
+/** AIIntakeResponse */
+export interface AIIntakeResponse {
+  /** Clarification Question */
+  clarification_question: string | null;
+  /**
+   * Confirmed Facts
+   * @maxItems 12
+   */
+  confirmed_facts?: string[];
+  /**
+   * Draft Id
+   * @format uuid
+   */
+  draft_id: string;
+  /** Issue Category Id */
+  issue_category_id?: number | null;
+  /** Language */
+  language: "en" | "te" | "unknown";
+  /**
+   * Location Candidate Ids
+   * @maxItems 5
+   */
+  location_candidate_ids?: number[];
+  /**
+   * Location Matches
+   * @maxItems 50
+   */
+  location_matches?: LocationSearchResult[];
+  /** Location Query */
+  location_query?: string | null;
+  /** Priority Recommendation */
+  priority_recommendation?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null;
+  /**
+   * Related Ticket Ids
+   * @maxItems 5
+   */
+  related_ticket_ids?: number[];
+  /**
+   * Subject
+   * @minLength 1
+   * @maxLength 200
+   */
+  subject: string;
+  /**
+   * Summary
+   * @minLength 1
+   * @maxLength 1000
+   */
+  summary: string;
+  /**
+   * Transcript
+   * @maxLength 10000
+   */
+  transcript: string;
+  /** Uncertainty */
+  uncertainty: string | null;
+}
+
+/** AISpeechRequest */
+export interface AISpeechRequest {
+  /**
+   * External Ai Consent
+   * @default false
+   */
+  external_ai_consent?: boolean;
+  /** Language */
+  language: "en" | "te";
+  /**
+   * Text
+   * @minLength 1
+   * @maxLength 1000
+   */
+  text: string;
+}
+
+/** AIVoiceIntakeRequest */
+export interface AIVoiceIntakeRequest {
+  /**
+   * Audio Base64
+   * @minLength 8
+   * @maxLength 13400000
+   */
+  audio_base64: string;
+  /** Audio Format */
+  audio_format: "webm" | "m4a" | "mp4" | "wav" | "mp3";
+  /**
+   * External Ai Consent
+   * @default false
+   */
+  external_ai_consent?: boolean;
+  /** Language */
+  language: "en" | "te";
 }
 
 /** AdminStaffOption */
@@ -62,6 +166,55 @@ export interface AreaOption {
   parent_id: number | null;
 }
 
+/** AttachmentRequest */
+export interface AttachmentRequest {
+  /**
+   * Content Base64
+   * @minLength 8
+   * @maxLength 13400000
+   */
+  content_base64: string;
+  /** Content Type */
+  content_type: "image/jpeg" | "image/png" | "application/pdf";
+  /**
+   * File Name
+   * @minLength 1
+   * @maxLength 255
+   */
+  file_name: string;
+}
+
+/** CitizenMessage */
+export interface CitizenMessage {
+  /** Comment Text */
+  comment_text: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Ticket Id */
+  ticket_id: number;
+  /** Ticket Number */
+  ticket_number: string;
+}
+
+/** ClarificationExchange */
+export interface ClarificationExchange {
+  /**
+   * Answer
+   * @minLength 1
+   * @maxLength 1000
+   */
+  answer: string;
+  /**
+   * Question
+   * @minLength 1
+   * @maxLength 500
+   */
+  question: string;
+}
+
 /** CountryOption */
 export interface CountryOption {
   /** Code */
@@ -87,6 +240,24 @@ export interface EmailVerifyRequest {
   otp: string;
 }
 
+/** GrievanceAttachmentUpload */
+export interface GrievanceAttachmentUpload {
+  /**
+   * Content Base64
+   * @minLength 8
+   * @maxLength 13400000
+   */
+  content_base64: string;
+  /** Content Type */
+  content_type: "image/jpeg" | "image/png" | "application/pdf";
+  /**
+   * File Name
+   * @minLength 1
+   * @maxLength 255
+   */
+  file_name: string;
+}
+
 /** GrievanceRecord */
 export interface GrievanceRecord {
   /** Area Label */
@@ -98,12 +269,30 @@ export interface GrievanceRecord {
   created_at: string;
   /** Current Status */
   current_status: string;
+  /** Department Name */
+  department_name?: string | null;
   /** Description */
   description: string;
   /** Incident Area Id */
-  incident_area_id: number;
+  incident_area_id: number | null;
   /** Language Code */
   language_code: string;
+  /** Officer Designation */
+  officer_designation?: string | null;
+  /** Officer Name */
+  officer_name?: string | null;
+  /** Officer Public Email */
+  officer_public_email?: string | null;
+  /** Priority */
+  priority?: string | null;
+  /** Routing Reason */
+  routing_reason?: string | null;
+  /** Routing State */
+  routing_state?: string | null;
+  /** Status History */
+  status_history?: object[];
+  /** Summary */
+  summary?: string | null;
   /** Ticket Id */
   ticket_id: number;
   /** Ticket Number */
@@ -114,6 +303,11 @@ export interface GrievanceRecord {
 
 /** GrievanceSubmitRequest */
 export interface GrievanceSubmitRequest {
+  /** Ai Draft Id */
+  ai_draft_id?: string | null;
+  attachment?: GrievanceAttachmentUpload | null;
+  /** Confirmed Summary */
+  confirmed_summary?: string | null;
   /**
    * Description
    * @minLength 1
@@ -121,25 +315,34 @@ export interface GrievanceSubmitRequest {
    */
   description: string;
   /**
+   * External Ai Consent
+   * @default false
+   */
+  external_ai_consent?: boolean;
+  /**
    * Idempotency Key
    * @format uuid
    */
   idempotency_key: string;
+  /** Incident Area Id */
+  incident_area_id?: number | null;
   /**
-   * Incident Area Id
-   * @exclusiveMin 0
+   * Input Mode
+   * @default "TEXT"
    */
-  incident_area_id: number;
+  input_mode?: "TEXT" | "VOICE";
   /** Language */
   language: "en" | "te";
+  /** Location Source */
+  location_source?:
+    | "CITIZEN_TEXT_CONFIRMATION"
+    | "CITIZEN_SELECTED"
+    | "UNRESOLVED"
+    | null;
   /** Source Channel */
   source_channel: "WEB" | "MOBILE";
-  /**
-   * Title
-   * @minLength 1
-   * @maxLength 200
-   */
-  title: string;
+  /** Title */
+  title?: string | null;
 }
 
 /** HTTPValidationError */
@@ -160,26 +363,37 @@ export interface IntakePreview {
   text: string;
 }
 
-/** IntakeUnderstanding */
-export interface IntakeUnderstanding {
-  /** Clarification Question */
-  clarification_question: string | null;
+/** LanguageUpdate */
+export interface LanguageUpdate {
   /** Language */
-  language: "en" | "te" | "unknown";
+  language: "en" | "te";
+}
+
+/** LocationConfirmationRequest */
+export interface LocationConfirmationRequest {
   /**
-   * Subject
-   * @minLength 1
-   * @maxLength 200
+   * Area Id
+   * @exclusiveMin 0
    */
-  subject: string;
-  /**
-   * Summary
-   * @minLength 1
-   * @maxLength 1000
-   */
-  summary: string;
-  /** Uncertainty */
-  uncertainty: string | null;
+  area_id: number;
+}
+
+/** LocationSearchResult */
+export interface LocationSearchResult {
+  /** Area Id */
+  area_id: number;
+  /** Area Kind */
+  area_kind: string;
+  /** Country Id */
+  country_id: number;
+  /** Label */
+  label: string;
+  /** Official Code */
+  official_code: string | null;
+  /** Parent Area Id */
+  parent_area_id: number | null;
+  /** Parent Path */
+  parent_path: string;
 }
 
 /** LoginChallengeRequest */
@@ -334,6 +548,8 @@ export interface RegistrationVerifyRequest {
 export interface RuntimeStatus {
   /** Api */
   api: "ready";
+  /** Content Ai */
+  content_ai: "ready" | "approval_pending" | "unavailable";
   /** Database */
   database: "ready" | "unavailable";
   /** Liquibase */
@@ -344,8 +560,31 @@ export interface RuntimeStatus {
   workflow: "ready" | "unavailable";
 }
 
+/** StaffAvailabilityRequest */
+export interface StaffAvailabilityRequest {
+  /** Status */
+  status: "AVAILABLE" | "UNAVAILABLE";
+}
+
+/** StaffCommentRequest */
+export interface StaffCommentRequest {
+  /**
+   * Comment Text
+   * @minLength 1
+   * @maxLength 2000
+   */
+  comment_text: string;
+  /**
+   * Visibility
+   * @default "PUBLIC"
+   */
+  visibility?: "PUBLIC" | "INTERNAL";
+}
+
 /** StaffDashboard */
 export interface StaffDashboard {
+  /** Availability Status */
+  availability_status: "AVAILABLE" | "UNAVAILABLE" | "UNKNOWN" | null;
   /** Department Names */
   department_names: string[];
   /** Designation */
@@ -362,6 +601,31 @@ export interface StaffDashboard {
   roles: string[];
   /** Work Queue */
   work_queue: StaffQueueItem[];
+}
+
+/** StaffPlanAction */
+export interface StaffPlanAction {
+  /**
+   * Description
+   * @minLength 1
+   * @maxLength 500
+   */
+  description: string;
+  /**
+   * Evidence To Collect
+   * @maxItems 5
+   */
+  evidence_to_collect?: string[];
+}
+
+/** StaffPlanReviewRequest */
+export interface StaffPlanReviewRequest {
+  /** Actions */
+  actions?: StaffPlanAction[] | null;
+  /** Decision */
+  decision: "APPROVE" | "REJECT" | "MODIFY";
+  /** Note */
+  note?: string | null;
 }
 
 /** StaffProvisionRequest */
@@ -598,6 +862,21 @@ export namespace Api {
   }
 
   /**
+   * No description
+   * @tags identity
+   * @name IdentityUpdateLanguageApiV1IdentityLanguagePost
+   * @summary Identity Update Language
+   * @request POST:/api/v1/identity/language
+   */
+  export namespace IdentityUpdateLanguageApiV1IdentityLanguagePost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = LanguageUpdate;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
    * @description One-time local development bootstrap for the first fully verified citizen.
    * @tags administration
    * @name BootstrapFirstAdministratorApiV1AdminBootstrapPost
@@ -734,6 +1013,95 @@ export namespace Api {
 
   /**
    * No description
+   * @tags staff
+   * @name StaffCaseDetailApiV1StaffCasesTicketIdGet
+   * @summary Staff Case Detail
+   * @request GET:/api/v1/staff/cases/{ticket_id}
+   */
+  export namespace StaffCaseDetailApiV1StaffCasesTicketIdGet {
+    export type RequestParams = {
+      /** Ticket Id */
+      ticketId: number;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags staff
+   * @name StaffSetAvailabilityApiV1StaffAvailabilityPost
+   * @summary Staff Set Availability
+   * @request POST:/api/v1/staff/availability
+   */
+  export namespace StaffSetAvailabilityApiV1StaffAvailabilityPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = StaffAvailabilityRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags staff
+   * @name StaffStartWorkApiV1StaffCasesTicketIdStartWorkPost
+   * @summary Staff Start Work
+   * @request POST:/api/v1/staff/cases/{ticket_id}/start-work
+   */
+  export namespace StaffStartWorkApiV1StaffCasesTicketIdStartWorkPost {
+    export type RequestParams = {
+      /** Ticket Id */
+      ticketId: number;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags staff
+   * @name StaffReviewActionPlanApiV1StaffCasesTicketIdActionPlansPlanIdReviewPost
+   * @summary Staff Review Action Plan
+   * @request POST:/api/v1/staff/cases/{ticket_id}/action-plans/{plan_id}/review
+   */
+  export namespace StaffReviewActionPlanApiV1StaffCasesTicketIdActionPlansPlanIdReviewPost {
+    export type RequestParams = {
+      /** Plan Id */
+      planId: number;
+      /** Ticket Id */
+      ticketId: number;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = StaffPlanReviewRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags staff
+   * @name StaffAddCommentApiV1StaffCasesTicketIdCommentsPost
+   * @summary Staff Add Comment
+   * @request POST:/api/v1/staff/cases/{ticket_id}/comments
+   */
+  export namespace StaffAddCommentApiV1StaffCasesTicketIdCommentsPost {
+    export type RequestParams = {
+      /** Ticket Id */
+      ticketId: number;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = StaffCommentRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
    * @tags identity
    * @name EmailChallengeApiV1IdentityEmailChallengesPost
    * @summary Email Challenge
@@ -789,7 +1157,37 @@ export namespace Api {
     export type RequestQuery = {};
     export type RequestBody = AIIntakeRequest;
     export type RequestHeaders = {};
-    export type ResponseBody = IntakeUnderstanding;
+    export type ResponseBody = AIIntakeResponse;
+  }
+
+  /**
+   * No description
+   * @tags ai
+   * @name UnderstandVoiceIntakeApiV1AiIntakeVoicePost
+   * @summary Understand Voice Intake
+   * @request POST:/api/v1/ai/intake/voice
+   */
+  export namespace UnderstandVoiceIntakeApiV1AiIntakeVoicePost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = AIVoiceIntakeRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = AIIntakeResponse;
+  }
+
+  /**
+   * No description
+   * @tags ai
+   * @name SynthesizeSpeechApiV1AiSpeechPost
+   * @summary Synthesize Speech
+   * @request POST:/api/v1/ai/speech
+   */
+  export namespace SynthesizeSpeechApiV1AiSpeechPost {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = AISpeechRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
   }
 
   /**
@@ -826,6 +1224,84 @@ export namespace Api {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = GrievanceRecord[];
+  }
+
+  /**
+   * No description
+   * @tags identity
+   * @name ListCitizenMessagesApiV1IdentityMessagesGet
+   * @summary List Citizen Messages
+   * @request GET:/api/v1/identity/messages
+   */
+  export namespace ListCitizenMessagesApiV1IdentityMessagesGet {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = CitizenMessage[];
+  }
+
+  /**
+   * No description
+   * @tags geography
+   * @name SearchIncidentLocationsApiV1GeographySearchGet
+   * @summary Search Incident Locations
+   * @request GET:/api/v1/geography/search
+   */
+  export namespace SearchIncidentLocationsApiV1GeographySearchGet {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Language
+       * @default "en"
+       */
+      language?: "en" | "te";
+      /**
+       * Query
+       * @minLength 2
+       * @maxLength 160
+       */
+      query: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = LocationSearchResult[];
+  }
+
+  /**
+   * No description
+   * @tags grievances
+   * @name ConfirmGrievanceLocationApiV1GrievancesTicketIdLocationPost
+   * @summary Confirm Grievance Location
+   * @request POST:/api/v1/grievances/{ticket_id}/location
+   */
+  export namespace ConfirmGrievanceLocationApiV1GrievancesTicketIdLocationPost {
+    export type RequestParams = {
+      /** Ticket Id */
+      ticketId: number;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = LocationConfirmationRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags grievances
+   * @name AddGrievanceAttachmentApiV1GrievancesTicketIdAttachmentsPost
+   * @summary Add Grievance Attachment
+   * @request POST:/api/v1/grievances/{ticket_id}/attachments
+   */
+  export namespace AddGrievanceAttachmentApiV1GrievancesTicketIdAttachmentsPost {
+    export type RequestParams = {
+      /** Ticket Id */
+      ticketId: number;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = AttachmentRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
   }
 
   /**

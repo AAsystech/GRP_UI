@@ -34,7 +34,7 @@ export default function AdminCitizenScreen() {
     try { await provisionCitizen(profile); setState('success'); setValues({ first_name: '', last_name: '', mobile: '', email: '', address_line1: '', address_line2: '', postal_code: '' }); setGeo(null); }
     catch { setState('failed'); } finally { setWorking(false); }
   }
-  return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"><View style={styles.header}><Text style={styles.brand}>fix<Text style={styles.accent}>z</Text>up.</Text><Pressable onPress={() => router.replace('/staff')}><Text style={styles.link}>{t.back}</Text></Pressable></View><View style={styles.card}>
+  return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled"><View style={styles.header}><Text style={styles.brand}>fix<Text style={styles.accent}>z</Text>up.</Text><Pressable onPress={() => router.replace('/admin')}><Text style={styles.link}>{t.back}</Text></Pressable></View><View style={styles.card}>
     <Text accessibilityRole="header" style={styles.title}>{t.title}</Text><Text style={styles.sub}>{t.sub}</Text>
     {input('first_name', t.first)}{input('last_name', t.last)}{input('mobile', t.mobile, 'phone-pad')}{input('email', t.email, 'email-address')}
     <View style={styles.field}><Text style={styles.label}>{t.language}</Text><View style={styles.row}>{(['en','te'] as const).map((item) => <Pressable key={item} accessibilityRole="button" accessibilityState={{ selected: prefLanguage === item }} onPress={() => setPrefLanguage(item)} style={[styles.choice, prefLanguage === item && styles.selected]}><Text>{item === 'en' ? t.english : t.telugu}</Text></Pressable>)}</View></View>

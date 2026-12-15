@@ -5,8 +5,16 @@
     "scheme": "grp",
     "version": "0.1.0",
     "orientation": "portrait",
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": true },
-    "web": { "bundler": "metro", "output": "static" }
+    "plugins": [
+      "expo-router",
+      "expo-audio"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    }
   }
 }

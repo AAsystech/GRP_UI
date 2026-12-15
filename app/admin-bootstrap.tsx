@@ -29,7 +29,7 @@ export default function AdminBootstrapScreen() {
       {bootstrapError && <Text accessibilityRole="alert" style={styles.alert}>{te ? 'సెటప్ కాలేదు. ధృవీకరించిన మొబైల్, ఈమెయిల్‌తో ఇటీవల సైన్ ఇన్ చేసి మళ్లీ ప్రయత్నించండి.' : 'Setup could not be completed. Verify both contacts, sign in again, and retry.'}</Text>}
       <Pressable disabled={loading || working || error} accessibilityRole="button" onPress={() => {
         setWorking(true); setBootstrapError(false);
-        void bootstrapFirstAdministrator().then(() => router.replace('/staff'))
+        void bootstrapFirstAdministrator().then(() => router.replace('/admin'))
           .catch(() => setBootstrapError(true)).finally(() => setWorking(false));
       }} style={[styles.button, (loading || working || error) && styles.disabled]}>
         {working ? <ActivityIndicator color="#17161C" /> : <Text style={styles.buttonText}>{te ? 'నిర్వాహక సెటప్ పూర్తి చేయండి' : 'Complete administrator setup'}</Text>}
