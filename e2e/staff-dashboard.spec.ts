@@ -26,7 +26,7 @@ test('staff dashboard renders only the authorized role and assigned work in Telu
 test('officer reviews an assigned plan and records citizen-safe and internal progress', async ({ page }) => {
   let planState = 'PENDING_OFFICER_REVIEW';
   let caseStatus = 'ASSIGNED';
-  const comments: { comment_text: string; visibility: string }[] = [];
+  const comments: { comment_id: number; comment_text: string; visibility: 'PUBLIC'|'INTERNAL'; created_at: string }[] = [];
   let languagePreference: string | null = null;
   await page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
@@ -36,16 +36,20 @@ test('officer reviews an assigned plan and records citizen-safe and internal pro
       availability_status: 'AVAILABLE', work_queue: [{ ticket_id: 77, ticket_number: 'FZU-SYNTH-77',
         title: 'Synthetic water service report', current_status: 'ASSIGNED', priority: null, created_at: '2026-12-13T10:00:00' }],
     } });
-    if (url.pathname.endsWith('/staff/cases/77')) return route.fulfill({ status: 200, json: {
+    if (url.pathname.endsWith('/staff/cases/77')) {
+      const detail: Record<string, unknown> = {
       ticket_id: 77, ticket_number: 'FZU-SYNTH-77', title: 'Synthetic water service report',
       description: 'Synthetic report: service is unavailable at the test address.', current_status: caseStatus,
       priority: null, created_at: '2026-12-13T10:00:00', language_code: 'en', incident_area_id: 22001,
       area_label: 'Synthetic test village', department_name: 'Rural Water Supply', routing_state: 'ASSIGNED', routing_reason: 'ASSIGNED',
       status_history: [{ old_status: 'OPEN', new_status: 'ASSIGNED', changed_at: '2026-12-13T10:05:00', change_reason: 'Synthetic test assignment' }],
-      comments, attachments: [], recommendation: null,
+      attachments: [], recommendation: null,
       action_plan: { plan_id: 91, state: planState, review_note: null, reviewed_at: null,
         actions: [{ action_id: 1, sequence_no: 1, description: 'Inspect the reported service area.', evidence_to_collect: ['Inspection note'], state: 'PROPOSED' }] },
-    } });
+      };
+      if (comments.length) detail.comments = comments;
+      return route.fulfill({ status: 200, json: detail });
+    }
     if (url.pathname.endsWith('/review')) {
       planState = 'APPROVED';
       return route.fulfill({ status: 200, json: { plan_id: 91, state: planState } });
@@ -55,7 +59,8 @@ test('officer reviews an assigned plan and records citizen-safe and internal pro
       return route.fulfill({ status: 200, json: { current_status: caseStatus } });
     }
     if (url.pathname.endsWith('/comments')) {
-      comments.push(route.request().postDataJSON() as { comment_text: string; visibility: string });
+      const submitted = route.request().postDataJSON() as { comment_text: string; visibility: 'PUBLIC'|'INTERNAL' };
+      comments.push({ ...submitted, comment_id: comments.length + 1, created_at: '2026-12-13T10:15:00' });
       return route.fulfill({ status: 200, json: { status: 'recorded' } });
     }
     if (url.pathname.endsWith('/identity/language')) {

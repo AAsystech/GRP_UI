@@ -303,17 +303,17 @@ export interface GrievanceRecord {
 
 /** GrievanceSubmitRequest */
 export interface GrievanceSubmitRequest {
+  /** Audio Base64 */
+  audio_base64?: string | null;
   /** Ai Draft Id */
   ai_draft_id?: string | null;
   attachment?: GrievanceAttachmentUpload | null;
+  /** Audio Format */
+  audio_format?: "webm" | "m4a" | "mp4" | "wav" | "mp3" | null;
   /** Confirmed Summary */
   confirmed_summary?: string | null;
-  /**
-   * Description
-   * @minLength 1
-   * @maxLength 10000
-   */
-  description: string;
+  /** Description */
+  description?: string | null;
   /**
    * External Ai Consent
    * @default false
@@ -1447,6 +1447,21 @@ export namespace Health {
    * @request GET:/health/ready
    */
   export namespace ReadyHealthReadyGet {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = any;
+  }
+
+  /**
+   * No description
+   * @tags health
+   * @name GrievanceWorkerHealthHealthWorkersGet
+   * @summary Grievance Worker Health
+   * @request GET:/health/workers
+   */
+  export namespace GrievanceWorkerHealthHealthWorkersGet {
     export type RequestParams = {};
     export type RequestQuery = {};
     export type RequestBody = never;

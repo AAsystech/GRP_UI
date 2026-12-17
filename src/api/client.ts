@@ -84,7 +84,14 @@ export type StaffCase = {
 export async function getStaffCase(ticketId: number): Promise<StaffCase> {
   const response = await fetch(`${apiBase}/api/v1/staff/cases/${ticketId}`, { credentials: 'include', cache: 'no-store' });
   if (!response.ok) throw new Error(response.status === 401 ? 'session_expired' : 'case_unavailable');
-  return await response.json() as StaffCase;
+  const detail = await response.json() as Partial<StaffCase>;
+  // Keep older and partial server responses from crashing the case screen.
+  return {
+    ...detail,
+    status_history: Array.isArray(detail.status_history) ? detail.status_history : [],
+    comments: Array.isArray(detail.comments) ? detail.comments : [],
+    attachments: Array.isArray(detail.attachments) ? detail.attachments : [],
+  } as StaffCase;
 }
 export async function setStaffAvailability(status: 'AVAILABLE'|'UNAVAILABLE') {
   return await identityPost('/api/v1/staff/availability', { status });
@@ -264,11 +271,12 @@ export async function searchIncidentLocations(query: string, language: 'en'|'te'
   return await response.json() as IncidentLocation[];
 }
 
-export async function submitGrievance(input: { idempotency_key: string; title?: string | null; description: string;
-  language: 'en' | 'te'; incident_area_id: number | null; location_source: 'CITIZEN_SELECTED'|'UNRESOLVED';
-  input_mode: 'TEXT'|'VOICE'; ai_draft_id?: string | null; confirmed_summary?: string | null;
-  external_ai_consent: boolean; source_channel: 'WEB' | 'MOBILE';
-  attachment?: { file_name: string; content_type: 'image/jpeg'|'image/png'|'application/pdf'; content_base64: string } }) {
+type GrievanceSubmitBase = { idempotency_key: string; language: 'en'|'te'; external_ai_consent: boolean;
+  source_channel: 'WEB'|'MOBILE'; attachment?: { file_name: string; content_type: 'image/jpeg'|'image/png'|'application/pdf'; content_base64: string } };
+type GrievanceTextSubmit = GrievanceSubmitBase & { input_mode: 'TEXT'; description: string };
+type GrievanceVoiceSubmit = GrievanceSubmitBase & { input_mode: 'VOICE'; audio_base64: string; audio_format: 'webm'|'m4a' };
+
+export async function submitGrievance(input: GrievanceTextSubmit | GrievanceVoiceSubmit) {
   const response = await fetch(`${apiBase}/api/v1/grievances`, {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),

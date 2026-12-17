@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { FixZupHeader, Language } from '../src/FixZupHeader';
-import { confirmGrievanceLocation, getGrievances, getProfile, searchIncidentLocations, type GrievanceRecord, type IncidentLocation } from '../src/api/client';
+import { getGrievances, getProfile, type GrievanceRecord } from '../src/api/client';
 import { colors, pageWidth } from '../src/theme';
 
 const statusText = {
@@ -21,9 +21,6 @@ export default function MyGrievancesScreen() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [queryByTicket, setQueryByTicket] = useState<Record<number,string>>({});
-  const [matchesByTicket, setMatchesByTicket] = useState<Record<number,IncidentLocation[]>>({});
-  const [busyTicket, setBusyTicket] = useState<number | null>(null);
   const [notice, setNotice] = useState('');
   const t = copy[language];
 
@@ -38,6 +35,14 @@ export default function MyGrievancesScreen() {
       .catch(() => void refresh());
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const timer = setInterval(() => {
+      void getGrievances(language).then((items) => { if (active) setRecords(items); }).catch(() => undefined);
+    }, 10_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [language]);
+
   async function changeLanguage(next: Language) {
     setLanguage(next);
     try {
@@ -47,22 +52,6 @@ export default function MyGrievancesScreen() {
         address_line1: p.address_line1, address_line2: p.address_line2, postal_code: p.postal_code, language: next });
       await refresh(next);
     } catch { setNotice(t.error); }
-  }
-
-  async function search(ticketId: number) {
-    const query = (queryByTicket[ticketId] ?? '').trim();
-    if (query.length < 2) return;
-    setBusyTicket(ticketId); setNotice('');
-    try { setMatchesByTicket({ ...matchesByTicket, [ticketId]: await searchIncidentLocations(query, language) }); }
-    catch { setNotice(t.searchError); }
-    finally { setBusyTicket(null); }
-  }
-
-  async function confirm(ticketId: number, areaId: number) {
-    setBusyTicket(ticketId); setNotice('');
-    try { await confirmGrievanceLocation(ticketId, areaId); setMatchesByTicket({ ...matchesByTicket, [ticketId]: [] }); await refresh(); }
-    catch { setNotice(t.locationError); }
-    finally { setBusyTicket(null); }
   }
 
   function routingLabel(record: GrievanceRecord) {
@@ -99,14 +88,6 @@ export default function MyGrievancesScreen() {
             {!!record.department_name && <><Text style={styles.label}>{t.department}</Text><Text style={styles.body}>{record.department_name}</Text></>}
             {!!record.officer_name && <><Text style={styles.label}>{t.officer}</Text><Text style={styles.body}>{record.officer_name}{record.officer_designation ? ` · ${record.officer_designation}` : ''}</Text></>}
             {!!record.officer_public_email && <><Text style={styles.label}>{t.officialEmail}</Text><Text style={styles.body}>{record.officer_public_email}</Text></>}
-            {record.incident_area_id === null && <View style={styles.locationConfirm}>
-              <Text style={styles.label}>{t.missingLocation}</Text>
-              <View style={styles.searchRow}><TextInput accessibilityLabel={t.locationHint} value={queryByTicket[record.ticket_id] ?? ''} onChangeText={(value) => setQueryByTicket({ ...queryByTicket, [record.ticket_id]: value })} placeholder={t.locationHint} style={[styles.input, styles.searchInput]} />
-                <Pressable accessibilityRole="button" disabled={busyTicket === record.ticket_id} onPress={() => void search(record.ticket_id)} style={styles.searchButton}>{busyTicket === record.ticket_id ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.searchText}>{t.search}</Text>}</Pressable></View>
-              {(matchesByTicket[record.ticket_id] ?? []).slice(0,6).map((item) => <Pressable key={item.area_id} accessibilityRole="button" disabled={busyTicket === record.ticket_id} onPress={() => void confirm(record.ticket_id,item.area_id)} style={styles.locationResult}>
-                <Text style={styles.locationLabel}>{t.choose}: {item.parent_path}</Text>
-              </Pressable>)}
-            </View>}
             <Text style={styles.label}>{t.progress}</Text>
             {(record.status_history.length > 0) ? record.status_history.map((event, index) => <View key={`${record.ticket_id}-${index}`} style={styles.historyRow}>
               <View style={styles.timelineDot} /><View style={styles.historyCopy}><Text style={styles.body}>{(statusText[language] as Record<string,string>)[event.status] ?? event.status}</Text><Text style={styles.meta}>{new Date(event.changed_at).toLocaleString(language === 'te' ? 'te-IN' : 'en-IN')}</Text></View>

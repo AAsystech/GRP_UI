@@ -1,28 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ImageBackground, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type AudioPlayer } from 'expo-audio';
 import { FixZupHeader, Language } from '../src/FixZupHeader';
-import { bytesToBase64, getProfile, getRuntimeStatus, searchIncidentLocations, submitGrievance, synthesizeSpeech, understandIntake, understandVoiceIntake, type AIIntakeUnderstanding, type ClarificationExchange, type IncidentLocation } from '../src/api/client';
+import { bytesToBase64, getProfile, submitGrievance } from '../src/api/client';
 import { colors, pageWidth } from '../src/theme';
 import { Platform } from 'react-native';
 
 type EntryMode = 'TEXT' | 'VOICE';
-const MAX_CLARIFICATION_TURNS = 5;
 type AttachmentFile = { name: string; size: number; type: string; arrayBuffer(): Promise<ArrayBuffer> };
 type PickedAttachment = { file: AttachmentFile; name: string; type: 'image/jpeg'|'image/png'|'application/pdf' };
 const copy = {
   en: {
-    title: 'Tell us what happened', intro: 'Use your own words. You do not need to choose a category or department.', speak: 'Speak', speakSub: 'Record your grievance in English or Telugu', type: 'Type', typeSub: 'Write it in your own words', chooseTitle: 'How would you like to share it?', change: 'Change method', back: 'Home', narrative: 'What happened?', hint: 'Describe the issue and the place if you know it. Do not include passwords or identity numbers.', start: 'Start recording', stop: 'Stop recording', play: 'Play recording', listen: 'Listen to summary', speechLoading: 'Preparing audio…', speechError: 'Audio assistance is unavailable right now.', pause: 'Pause', redo: 'Record again', transcribe: 'Continue with this recording', recording: 'Recording', duration: 'Duration', micDenied: 'Microphone permission was denied. You can allow it in device settings or type your grievance.', micUnavailable: 'Recording could not start on this device.', voiceUnavailable: 'Voice transcription is unavailable until approved AI processing is enabled.', consent: 'I agree to send this grievance text or recording to our configured AI service to help understand, route and plan the case. My original grievance is still registered as written.', consentRequired: 'Agree to external AI processing before using AI assistance.', understand: 'Understand with AI', understanding: 'Understanding…', aiPending: 'AI assistance is not enabled. You can still submit your description and confirm the incident location later.', aiError: 'AI assistance is unavailable. Your own description remains yours to submit.', summary: 'Suggested summary — review and edit', question: 'A detail would help', answer: 'Your answer (optional)', location: 'Where did this happen? (optional)', locationHint: 'Search for a place, village or local body', search: 'Search', searchResult: 'Choose the incident location', selected: 'Confirmed incident location', locationLater: 'If the place is unclear, submit now and confirm it later. We will not assume it happened at your home.', attachment: 'Add photo or document (optional)', attachmentAdded: 'Attachment added', submit: 'Submit grievance', sending: 'Submitting…', required: 'Describe what happened before submitting.', success: 'Grievance registered', reference: 'Your reference number', route: 'Routing status', pendingLocation: 'Waiting for incident location confirmation', pendingRouting: 'Waiting for case routing', assigned: 'Assigned', humanReview: 'Needs staff review', myGrievances: 'My grievances', home: 'Home', failed: 'We could not submit the grievance. Please try again.', attachmentFailed: 'The grievance was registered, but the attachment could not be saved. You can retry from your device.', attachError: 'Use a PDF, PNG or JPEG file up to 10 MB.', tryAgain: 'Try again', remove: 'Remove attachment', anonymous: 'AI suggestions are recommendations. You can edit or ignore them. Your grievance is submitted only when you choose Submit.', searchFailed: 'We could not search for that place. Try another name.', choose: 'Choose', optional: 'Optional', submitType: 'Type grievance', useVoice: 'Speak grievance', transcript: 'Review transcription', language: 'Language', pleaseWait: 'Please wait', createAgain: 'Start another grievance' },
+    title: 'Tell us what happened', intro: 'Use your own words. You do not need to choose a category or department.', speak: 'Speak', speakSub: 'Record your grievance in English or Telugu', type: 'Type', typeSub: 'Write it in your own words', chooseTitle: 'How would you like to share it?', change: 'Change method', back: 'Home', narrative: 'What happened?', hint: 'Describe the issue and the place if you know it. Do not include passwords or identity numbers.', start: 'Start recording', stop: 'Stop recording', play: 'Play recording', listen: 'Listen to summary', speechLoading: 'Preparing audio…', speechError: 'Audio assistance is unavailable right now.', pause: 'Pause', redo: 'Record again', transcribe: 'Continue with this recording', recording: 'Recording', duration: 'Duration', micDenied: 'Microphone permission was denied. You can allow it in device settings or type your grievance.', micUnavailable: 'Recording could not start on this device.', voiceUnavailable: 'Voice transcription is unavailable until approved AI processing is enabled.', consent: 'I agree to send this grievance text or recording to our configured AI service to help understand, route and plan the case. My original grievance is still registered as written.', noAIReview: 'If you leave this unchecked, your grievance will still be registered for staff review.', understand: 'Understand with AI', understanding: 'Understanding…', aiPending: 'AI assistance is not enabled. You can still submit your description and confirm the incident location later.', aiError: 'AI assistance is unavailable. Your own description remains yours to submit.', summary: 'Suggested summary — review and edit', question: 'A detail would help', answer: 'Your answer (optional)', location: 'Where did this happen? (optional)', locationHint: 'Search for a place, village or local body', search: 'Search', searchResult: 'Choose the incident location', selected: 'Confirmed incident location', locationLater: 'If the place is unclear, submit now and confirm it later. We will not assume it happened at your home.', attachment: 'Add photo or document (optional)', attachmentAdded: 'Attachment added', submit: 'Submit grievance', sending: 'Submitting…', required: 'Describe what happened before submitting.', success: 'Grievance registered', reference: 'Your reference number', route: 'Processing status', pendingLocation: 'Finding the incident location', pendingRouting: 'Routing is in progress', assigned: 'Assigned', humanReview: 'Needs staff review', myGrievances: 'My grievances', home: 'Home', failed: 'We could not submit the grievance. Please try again.', attachmentFailed: 'The grievance was registered, but the attachment could not be saved. You can retry from your device.', attachError: 'Use a PDF, PNG or JPEG file up to 10 MB.', tryAgain: 'Try again', remove: 'Remove attachment', anonymous: 'AI suggestions are recommendations. You can edit or ignore them. Your grievance is submitted only when you choose Submit.', searchFailed: 'We could not search for that place. Try another name.', choose: 'Choose', optional: 'Optional', submitType: 'Type grievance', useVoice: 'Speak grievance', transcript: 'Review transcription', language: 'Language', pleaseWait: 'Please wait', createAgain: 'Start another grievance' },
   te: {
-    title: 'ఏం జరిగిందో మాకు చెప్పండి', intro: 'మీ మాటల్లో వివరించండి. వర్గం లేదా శాఖను ఎంచుకోవాల్సిన అవసరం లేదు.', speak: 'మాట్లాడండి', speakSub: 'తెలుగు లేదా ఆంగ్లంలో ఫిర్యాదును రికార్డ్ చేయండి', type: 'టైప్ చేయండి', typeSub: 'మీ మాటల్లో రాయండి', chooseTitle: 'మీరు ఎలా తెలియజేయాలనుకుంటున్నారు?', change: 'విధానాన్ని మార్చండి', back: 'ప్రధాన పేజీ', narrative: 'ఏం జరిగింది?', hint: 'సమస్యను, తెలిసినట్లయితే అది జరిగిన ప్రదేశాన్ని వివరించండి. పాస్‌వర్డ్‌లు లేదా గుర్తింపు సంఖ్యలు ఇవ్వవద్దు.', start: 'రికార్డింగ్ ప్రారంభించండి', stop: 'రికార్డింగ్ ఆపండి', play: 'రికార్డింగ్ వినండి', listen: 'సారాంశాన్ని వినండి', speechLoading: 'ఆడియో సిద్ధమవుతోంది…', speechError: 'ప్రస్తుతం ఆడియో సహాయం అందుబాటులో లేదు.', pause: 'ఆపండి', redo: 'మళ్లీ రికార్డ్ చేయండి', transcribe: 'ఈ రికార్డింగ్‌తో కొనసాగండి', recording: 'రికార్డ్ అవుతోంది', duration: 'సమయం', micDenied: 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. పరికర సెట్టింగ్‌లలో అనుమతించండి లేదా ఫిర్యాదును టైప్ చేయండి.', micUnavailable: 'ఈ పరికరంలో రికార్డింగ్ ప్రారంభించలేకపోయాం.', voiceUnavailable: 'ఆమోదించిన AI ప్రాసెసింగ్ ప్రారంభించే వరకు వాయిస్ లిప్యంతరీకరణ అందుబాటులో ఉండదు.', consent: 'ఫిర్యాదును అర్థం చేసుకోవడం, దారి చూపడం, కార్యాచరణ ప్రణాళిక రూపొందించడంలో సహాయపడటానికి ఈ ఫిర్యాదు వచనం లేదా రికార్డింగ్‌ను కాన్ఫిగర్ చేసిన AI సేవకు పంపేందుకు నేను అంగీకరిస్తున్నాను. నా అసలు ఫిర్యాదు నేను సమర్పించినట్లుగానే నమోదు అవుతుంది.', consentRequired: 'AI సహాయం కోసం వచనాన్ని పంపేందుకు అంగీకరించండి.', understand: 'AIతో అర్థం చేసుకోండి', understanding: 'అర్థం చేసుకుంటోంది…', aiPending: 'AI సహాయం ప్రారంభించలేదు. మీరు వివరాన్ని సమర్పించి, జరిగిన ప్రదేశాన్ని తర్వాత నిర్ధారించవచ్చు.', aiError: 'AI సహాయం అందుబాటులో లేదు. మీ వివరణను మీరు సమర్పించవచ్చు.', summary: 'సూచించిన సారాంశం — పరిశీలించి సవరించండి', question: 'ఈ వివరాన్ని చెప్పండి', answer: 'మీ సమాధానం (ఐచ్ఛికం)', location: 'ఇది ఎక్కడ జరిగింది? (ఐచ్ఛికం)', locationHint: 'ప్రదేశం, గ్రామం లేదా స్థానిక సంస్థను వెతకండి', search: 'వెతకండి', searchResult: 'సమస్య జరిగిన ప్రదేశాన్ని ఎంచుకోండి', selected: 'నిర్ధారించిన ఘటన ప్రదేశం', locationLater: 'ప్రదేశం స్పష్టంగా లేకపోతే ఇప్పుడే సమర్పించి తర్వాత నిర్ధారించండి. ఇది మీ ఇంటి వద్ద జరిగిందని మేము ఊహించము.', attachment: 'ఫోటో లేదా పత్రం జోడించండి (ఐచ్ఛికం)', attachmentAdded: 'ఫైల్ జోడించబడింది', submit: 'ఫిర్యాదు సమర్పించండి', sending: 'సమర్పిస్తోంది…', required: 'సమర్పించే ముందు ఏం జరిగిందో వివరించండి.', success: 'ఫిర్యాదు నమోదు అయింది', reference: 'మీ సూచిక సంఖ్య', route: 'దారి చూపే స్థితి', pendingLocation: 'ఘటన ప్రదేశ నిర్ధారణ కోసం వేచి ఉంది', pendingRouting: 'కేసు దారి చూపు కోసం వేచి ఉంది', assigned: 'కేటాయించబడింది', humanReview: 'సిబ్బంది పరిశీలన అవసరం', myGrievances: 'నా ఫిర్యాదులు', home: 'ప్రధాన పేజీ', failed: 'ఫిర్యాదును సమర్పించలేకపోయాం. మళ్లీ ప్రయత్నించండి.', attachmentFailed: 'ఫిర్యాదు నమోదు అయింది, కానీ జోడింపును భద్రపరచలేకపోయాం. పరికరం నుంచి మళ్లీ ప్రయత్నించండి.', attachError: '10 MB లోపు PDF, PNG లేదా JPEG ఫైల్ ఎంచుకోండి.', tryAgain: 'మళ్లీ ప్రయత్నించండి', remove: 'జోడింపును తొలగించండి', anonymous: 'AI సూచనలు సిఫార్సులు మాత్రమే. వాటిని సవరించవచ్చు లేదా పట్టించుకోకపోవచ్చు. మీరు సమర్పించు ఎంచుకున్నప్పుడు మాత్రమే ఫిర్యాదు నమోదు అవుతుంది.', searchFailed: 'ఆ ప్రదేశాన్ని వెతకలేకపోయాం. మరో పేరు ప్రయత్నించండి.', choose: 'ఎంచుకోండి', optional: 'ఐచ్ఛికం', submitType: 'ఫిర్యాదును టైప్ చేయండి', useVoice: 'ఫిర్యాదును మాట్లాడండి', transcript: 'లిప్యంతరీకరణను పరిశీలించండి', language: 'భాష', pleaseWait: 'దయచేసి వేచి ఉండండి', createAgain: 'మరో ఫిర్యాదు నమోదు చేయండి' },
+    title: 'ఏం జరిగిందో మాకు చెప్పండి', intro: 'మీ మాటల్లో వివరించండి. వర్గం లేదా శాఖను ఎంచుకోవాల్సిన అవసరం లేదు.', speak: 'మాట్లాడండి', speakSub: 'తెలుగు లేదా ఆంగ్లంలో ఫిర్యాదును రికార్డ్ చేయండి', type: 'టైప్ చేయండి', typeSub: 'మీ మాటల్లో రాయండి', chooseTitle: 'మీరు ఎలా తెలియజేయాలనుకుంటున్నారు?', change: 'విధానాన్ని మార్చండి', back: 'ప్రధాన పేజీ', narrative: 'ఏం జరిగింది?', hint: 'సమస్యను, తెలిసినట్లయితే అది జరిగిన ప్రదేశాన్ని వివరించండి. పాస్‌వర్డ్‌లు లేదా గుర్తింపు సంఖ్యలు ఇవ్వవద్దు.', start: 'రికార్డింగ్ ప్రారంభించండి', stop: 'రికార్డింగ్ ఆపండి', play: 'రికార్డింగ్ వినండి', listen: 'సారాంశాన్ని వినండి', speechLoading: 'ఆడియో సిద్ధమవుతోంది…', speechError: 'ప్రస్తుతం ఆడియో సహాయం అందుబాటులో లేదు.', pause: 'ఆపండి', redo: 'మళ్లీ రికార్డ్ చేయండి', transcribe: 'ఈ రికార్డింగ్‌తో కొనసాగండి', recording: 'రికార్డ్ అవుతోంది', duration: 'సమయం', micDenied: 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. పరికర సెట్టింగ్‌లలో అనుమతించండి లేదా ఫిర్యాదును టైప్ చేయండి.', micUnavailable: 'ఈ పరికరంలో రికార్డింగ్ ప్రారంభించలేకపోయాం.', voiceUnavailable: 'ఆమోదించిన AI ప్రాసెసింగ్ ప్రారంభించే వరకు వాయిస్ లిప్యంతరీకరణ అందుబాటులో ఉండదు.', consent: 'ఫిర్యాదును అర్థం చేసుకోవడం, దారి చూపడం, కార్యాచరణ ప్రణాళిక రూపొందించడంలో సహాయపడటానికి ఈ ఫిర్యాదు వచనం లేదా రికార్డింగ్‌ను కాన్ఫిగర్ చేసిన AI సేవకు పంపేందుకు నేను అంగీకరిస్తున్నాను. నా అసలు ఫిర్యాదు నేను సమర్పించినట్లుగానే నమోదు అవుతుంది.', noAIReview: '\u0c05\u0c02\u0c17\u0c40\u0c15\u0c30\u0c3f\u0c02\u0c1a\u0c15\u0c2a\u0c4b\u0c24\u0c47 \u0c2b\u0c3f\u0c30\u0c4d\u0c2f\u0c3e\u0c26\u0c41 \u0c38\u0c3f\u0c2c\u0c4d\u0c2c\u0c02\u0c26\u0c3f \u0c2a\u0c30\u0c3f\u0c36\u0c40\u0c32\u0c28 \u0c15\u0c4b\u0c38\u0c02 \u0c28\u0c2e\u0c4b\u0c26\u0c41 \u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f.', understand: 'AIతో అర్థం చేసుకోండి', understanding: 'అర్థం చేసుకుంటోంది…', aiPending: 'AI సహాయం ప్రారంభించలేదు. మీరు వివరాన్ని సమర్పించి, జరిగిన ప్రదేశాన్ని తర్వాత నిర్ధారించవచ్చు.', aiError: 'AI సహాయం అందుబాటులో లేదు. మీ వివరణను మీరు సమర్పించవచ్చు.', summary: 'సూచించిన సారాంశం — పరిశీలించి సవరించండి', question: 'ఈ వివరాన్ని చెప్పండి', answer: 'మీ సమాధానం (ఐచ్ఛికం)', location: 'ఇది ఎక్కడ జరిగింది? (ఐచ్ఛికం)', locationHint: 'ప్రదేశం, గ్రామం లేదా స్థానిక సంస్థను వెతకండి', search: 'వెతకండి', searchResult: 'సమస్య జరిగిన ప్రదేశాన్ని ఎంచుకోండి', selected: 'నిర్ధారించిన ఘటన ప్రదేశం', locationLater: 'ప్రదేశం స్పష్టంగా లేకపోతే ఇప్పుడే సమర్పించి తర్వాత నిర్ధారించండి. ఇది మీ ఇంటి వద్ద జరిగిందని మేము ఊహించము.', attachment: 'ఫోటో లేదా పత్రం జోడించండి (ఐచ్ఛికం)', attachmentAdded: 'ఫైల్ జోడించబడింది', submit: 'ఫిర్యాదు సమర్పించండి', sending: 'సమర్పిస్తోంది…', required: 'సమర్పించే ముందు ఏం జరిగిందో వివరించండి.', success: 'ఫిర్యాదు నమోదు అయింది', reference: 'మీ సూచిక సంఖ్య', route: '\u0c2a\u0c4d\u0c30\u0c3e\u0c38\u0c46\u0c38\u0c3f\u0c02\u0c17\u0c4d \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f', pendingLocation: '\u0c18\u0c1f\u0c28 \u0c2a\u0c4d\u0c30\u0c26\u0c47\u0c36\u0c3e\u0c28\u0c4d\u0c28\u0c3f \u0c17\u0c41\u0c30\u0c4d\u0c24\u0c3f\u0c38\u0c4d\u0c24\u0c4b\u0c02\u0c26\u0c3f', pendingRouting: '\u0c26\u0c3e\u0c30\u0c3f \u0c1a\u0c42\u0c2a\u0c41\u0c24\u0c4b\u0c02\u0c26\u0c3f', assigned: 'కేటాయించబడింది', humanReview: 'సిబ్బంది పరిశీలన అవసరం', myGrievances: 'నా ఫిర్యాదులు', home: 'ప్రధాన పేజీ', failed: 'ఫిర్యాదును సమర్పించలేకపోయాం. మళ్లీ ప్రయత్నించండి.', attachmentFailed: 'ఫిర్యాదు నమోదు అయింది, కానీ జోడింపును భద్రపరచలేకపోయాం. పరికరం నుంచి మళ్లీ ప్రయత్నించండి.', attachError: '10 MB లోపు PDF, PNG లేదా JPEG ఫైల్ ఎంచుకోండి.', tryAgain: 'మళ్లీ ప్రయత్నించండి', remove: 'జోడింపును తొలగించండి', anonymous: 'AI సూచనలు సిఫార్సులు మాత్రమే. వాటిని సవరించవచ్చు లేదా పట్టించుకోకపోవచ్చు. మీరు సమర్పించు ఎంచుకున్నప్పుడు మాత్రమే ఫిర్యాదు నమోదు అవుతుంది.', searchFailed: 'ఆ ప్రదేశాన్ని వెతకలేకపోయాం. మరో పేరు ప్రయత్నించండి.', choose: 'ఎంచుకోండి', optional: 'ఐచ్ఛికం', submitType: 'ఫిర్యాదును టైప్ చేయండి', useVoice: 'ఫిర్యాదును మాట్లాడండి', transcript: 'లిప్యంతరీకరణను పరిశీలించండి', language: 'భాష', pleaseWait: 'దయచేసి వేచి ఉండండి', createAgain: 'మరో ఫిర్యాదు నమోదు చేయండి' },
 } as const;
 
-const intakeLabels = {
-  en: { subject: 'Suggested title — review and edit', subjectHint: 'Title', continue: 'Answer and continue', answerRequired: 'Enter an answer to continue', question: 'Clarification question', answer: 'Citizen answer', limit: 'You can continue with your description or submit it for staff review.', submissionLimit: 'The description and answers are too long to submit together. Shorten the description before submitting.' },
-  te: { subject: 'సూచించిన శీర్షిక — పరిశీలించి సవరించండి', subjectHint: 'శీర్షిక', continue: 'సమాధానంతో కొనసాగించండి', answerRequired: 'కొనసాగించడానికి సమాధానం ఇవ్వండి', question: 'స్పష్టీకరణ ప్రశ్న', answer: 'పౌరుడి సమాధానం', limit: 'మీ వివరణతో కొనసాగవచ్చు లేదా సిబ్బంది సమీక్ష కోసం సమర్పించవచ్చు.', submissionLimit: 'వివరణ మరియు సమాధానాలు కలిపి చాలా పొడవుగా ఉన్నాయి. సమర్పించే ముందు వివరణను కుదించండి.' },
-} satisfies Record<Language, { subject: string; subjectHint: string; continue: string; answerRequired: string; question: string; answer: string; limit: string; submissionLimit: string }>;
 
 function newKey() {
   return typeof globalThis.crypto?.randomUUID === 'function' ? globalThis.crypto.randomUUID()
@@ -34,43 +29,26 @@ export default function NewGrievanceScreen() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const recorderStatus = useAudioRecorderState(recorder, 250);
   const [player, setPlayer] = useState<AudioPlayer | null>(null);
-  const speechUrl = useRef<string | null>(null);
-  const speechFile = useRef<File | null>(null);
   const [profile, setProfile] = useState<Awaited<ReturnType<typeof getProfile>> | null>(null);
   const [language, setLanguage] = useState<Language>('en');
-  const [contentAIReady, setContentAIReady] = useState(false);
   const [mode, setMode] = useState<EntryMode | null>(null);
   const [description, setDescription] = useState('');
-  const [clarificationAnswer, setClarificationAnswer] = useState('');
-  const [clarificationHistory, setClarificationHistory] = useState<ClarificationExchange[]>([]);
-  const [subject, setSubject] = useState('');
-  const [summary, setSummary] = useState('');
-  const [aiResult, setAIResult] = useState<AIIntakeUnderstanding | null>(null);
   const [aiConsent, setAIConsent] = useState(false);
-  const [busy, setBusy] = useState<'understanding'|'submit'|'location'|'attach'|'speech'|null>(null);
+  const [busy, setBusy] = useState<'submit'|'attach'|null>(null);
   const [recordingUri, setRecordingUri] = useState<string | null>(null);
   const [recordingFormat, setRecordingFormat] = useState<'webm'|'m4a'>('m4a');
   const [seconds, setSeconds] = useState(0);
-  const [locationQuery, setLocationQuery] = useState('');
-  const [locations, setLocations] = useState<IncidentLocation[]>([]);
-  const [selectedLocation, setSelectedLocation] = useState<IncidentLocation | null>(null);
-  const [locationMessage, setLocationMessage] = useState('');
   const [attachment, setAttachment] = useState<PickedAttachment | null>(null);
   const [message, setMessage] = useState('');
   const [reference, setReference] = useState('');
   const [routingState, setRoutingState] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState(newKey());
   const t = copy[language];
-  const flow = intakeLabels[language];
-  const transcript = aiResult?.transcript ?? '';
-  const typedInput = mode === 'TEXT';
-  const canSendAI = contentAIReady && aiConsent;
   const recordingTime = Math.max(0, Math.round(recorderStatus.durationMillis / 1000 || seconds));
 
   useEffect(() => {
     let active = true;
     void getProfile().then((value) => { if (active) { setProfile(value); setLanguage(value.preferred_language); } }).catch(() => undefined);
-    void getRuntimeStatus().then((value) => { if (active) setContentAIReady(value.content_ai === 'ready'); }).catch(() => undefined);
     return () => { active = false; };
   }, []);
 
@@ -79,8 +57,6 @@ export default function NewGrievanceScreen() {
     setPlayer(audioPlayer);
     return () => {
       audioPlayer.remove();
-      if (speechUrl.current) URL.revokeObjectURL(speechUrl.current);
-      speechFile.current?.delete();
     };
   }, []);
 
@@ -126,79 +102,6 @@ export default function NewGrievanceScreen() {
     } catch { setMessage(t.micUnavailable); }
   }
 
-  async function understandText() {
-    const text = description.trim();
-    if (!text.trim()) { setMessage(t.required); return; }
-    if (!canSendAI) { setMessage(contentAIReady ? t.consentRequired : t.aiPending); return; }
-    const currentQuestion = aiResult?.clarification_question;
-    if (currentQuestion && clarificationHistory.length >= MAX_CLARIFICATION_TURNS) { setMessage(flow.limit); return; }
-    if (currentQuestion && !clarificationAnswer.trim()) { setMessage(flow.answerRequired); return; }
-    const history = currentQuestion
-      ? [...clarificationHistory, { question: currentQuestion, answer: clarificationAnswer.trim() }]
-      : clarificationHistory;
-    setBusy('understanding'); setMessage('');
-    try {
-      const result = await understandIntake(text, language, aiConsent, history);
-      setClarificationHistory(history);
-      setAIResult(result); setSubject(result.subject); setSummary(result.summary); setDescription(result.transcript);
-      setClarificationAnswer('');
-      if (result.location_matches.length) setLocations(result.location_matches);
-      setLocationQuery(result.location_query ?? '');
-    } catch (error) { setMessage(error instanceof Error && error.message === 'rate_limit' ? t.tryAgain : t.aiError); }
-    finally { setBusy(null); }
-  }
-
-  async function understandVoice() {
-    if (!recordingUri || !canSendAI) { setMessage(contentAIReady ? t.consentRequired : t.voiceUnavailable); return; }
-    setBusy('understanding'); setMessage('');
-    try {
-      const buffer = Platform.OS === 'web'
-        ? await (await fetch(recordingUri)).arrayBuffer()
-        : await new File(recordingUri).arrayBuffer();
-      if (buffer.byteLength > 10_000_000) throw new Error('audio_too_large');
-      const result = await understandVoiceIntake({ audio_base64: bytesToBase64(buffer), audio_format: recordingFormat,
-        language, external_ai_consent: aiConsent });
-      setClarificationHistory([]); setClarificationAnswer('');
-      setAIResult(result); setDescription(result.transcript); setSubject(result.subject); setSummary(result.summary);
-      setLocationQuery(result.location_query ?? '');
-      if (result.location_matches.length) setLocations(result.location_matches);
-      setMode('VOICE');
-    } catch (error) { setMessage(error instanceof Error && error.message === 'audio_too_large' ? t.attachError : t.aiError); }
-    finally { setBusy(null); }
-  }
-
-  async function playSummary() {
-    if (!aiConsent || !contentAIReady || !summary.trim() || !player) return;
-    setBusy('speech'); setMessage('');
-    try {
-      const audio = await synthesizeSpeech(summary.trim(), language, aiConsent);
-      if (audio.byteLength === 0 || audio.byteLength > 8_000_000) throw new Error('speech_size');
-      if (Platform.OS === 'web') {
-        if (speechUrl.current) URL.revokeObjectURL(speechUrl.current);
-        speechUrl.current = URL.createObjectURL(new Blob([audio], { type: 'audio/mpeg' }));
-        player.replace(speechUrl.current);
-      } else {
-        speechFile.current?.delete();
-        const file = new File(Paths.cache, `fixzup-summary-${Date.now()}.mp3`);
-        file.create({ overwrite: true });
-        await file.write(audio);
-        speechFile.current = file;
-        player.replace(file.uri);
-      }
-      player.play();
-    } catch {
-      setMessage(t.speechError);
-    } finally { setBusy(null); }
-  }
-
-  async function searchLocations() {
-    if (locationQuery.trim().length < 2) return;
-    setBusy('location'); setLocationMessage('');
-    try { setLocations(await searchIncidentLocations(locationQuery.trim(), language)); }
-    catch { setLocationMessage(t.searchFailed); }
-    finally { setBusy(null); }
-  }
-
   function pickWebAttachment(): Promise<globalThis.File | null> {
     return new Promise((resolve) => {
       const input = document.createElement('input');
@@ -234,26 +137,27 @@ export default function NewGrievanceScreen() {
   }
 
   async function submit() {
-    const exchanges = [...clarificationHistory];
-    if (aiResult?.clarification_question && clarificationAnswer.trim()) {
-      exchanges.push({ question: aiResult.clarification_question, answer: clarificationAnswer.trim() });
-    }
-    const narrative = [description.trim(), ...exchanges.map(({ question, answer }) =>
-      `${flow.question}: ${question}\n${flow.answer}: ${answer}`)].join('\n\n');
-    if (!narrative.trim()) { setMessage(t.required); return; }
-    if (narrative.length > 10_000) { setMessage(flow.submissionLimit); return; }
+    if (!mode) return;
+    const narrative = description.trim();
+    if (mode === 'TEXT' && !narrative) { setMessage(t.required); return; }
+    if (mode === 'VOICE' && (!recordingUri || recorderStatus.isRecording)) { setMessage(t.micUnavailable); return; }
     setBusy('submit'); setMessage('');
     try {
       const attachmentPayload = attachment ? { file_name: attachment.name, content_type: attachment.type,
         content_base64: bytesToBase64(await attachment.file.arrayBuffer()) } : undefined;
-      const result = await submitGrievance({ idempotency_key: idempotencyKey,
-        title: subject.trim() || null, description: narrative, language,
-        incident_area_id: selectedLocation?.area_id ?? null,
-        location_source: selectedLocation ? 'CITIZEN_SELECTED' : 'UNRESOLVED',
-        input_mode: mode === 'VOICE' ? 'VOICE' : 'TEXT', ai_draft_id: aiResult?.draft_id ?? null,
-        confirmed_summary: aiResult ? summary.trim() || null : null,
-        external_ai_consent: aiConsent, source_channel: Platform.OS === 'web' ? 'WEB' : 'MOBILE',
-        attachment: attachmentPayload });
+      const common = { idempotency_key: idempotencyKey, language,
+        external_ai_consent: aiConsent, source_channel: Platform.OS === 'web' ? 'WEB' as const : 'MOBILE' as const,
+        attachment: attachmentPayload };
+      let result: Awaited<ReturnType<typeof submitGrievance>>;
+      if (mode === 'VOICE' && recordingUri) {
+        const audio = Platform.OS === 'web'
+          ? await (await fetch(recordingUri)).arrayBuffer()
+          : await new File(recordingUri).arrayBuffer();
+        if (!audio.byteLength || audio.byteLength > 10_000_000) throw new Error('audio_too_large');
+        result = await submitGrievance({ ...common, input_mode: 'VOICE', audio_base64: bytesToBase64(audio), audio_format: recordingFormat });
+      } else {
+        result = await submitGrievance({ ...common, input_mode: 'TEXT', description: narrative });
+      }
       setReference(result.ticket_number); setRoutingState(result.routing_state); setIdempotencyKey(newKey());
     } catch (error) {
       const code = error instanceof Error ? error.message : '';
@@ -291,79 +195,43 @@ export default function NewGrievanceScreen() {
 
     <View style={styles.formCard}>
       {reference ? <View style={styles.success}>
-        <View style={styles.check}><Text style={styles.checkText}>✓</Text></View>
+        <View style={styles.check}><Text style={styles.checkText}>&#x2713;</Text></View>
         <Text accessibilityRole="header" style={styles.modalTitle}>{t.success}</Text>
         <Text style={styles.muted}>{t.reference}</Text><Text style={styles.reference}>{reference}</Text>
         <Text style={styles.status}>{t.route}: {statusLabel()}</Text>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/my-grievances')} style={styles.primary}><Text style={styles.primaryText}>{t.myGrievances}</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/citizen')} style={styles.secondary}><Text style={styles.secondaryText}>{t.home}</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => { setMode(null); setReference(''); setDescription(''); setAIResult(null); setSubject(''); setSummary(''); setAttachment(null); setSelectedLocation(null); setLocations([]); setClarificationAnswer(''); setClarificationHistory([]); }} style={styles.quietLink}><Text style={styles.quietText}>{t.createAgain}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { setMode(null); setReference(''); setDescription(''); setAttachment(null); setRecordingUri(null); setAIConsent(false); setSeconds(0); }} style={styles.quietLink}><Text style={styles.quietText}>{t.createAgain}</Text></Pressable>
       </View> : <>
         <View style={styles.formHead}><Text accessibilityRole="header" style={styles.formTitle}>{mode === 'VOICE' ? t.speak : t.type}</Text>
-          <Pressable accessibilityRole="button" onPress={() => { setMode(null); setAIResult(null); setDescription(''); setRecordingUri(null); setClarificationHistory([]); setClarificationAnswer(''); setSubject(''); setSummary(''); }}><Text style={styles.changeMethod}>{t.change}</Text></Pressable></View>
+          <Pressable accessibilityRole="button" onPress={() => { setMode(null); setDescription(''); setRecordingUri(null); setAIConsent(false); setSeconds(0); }}><Text style={styles.changeMethod}>{t.change}</Text></Pressable></View>
         {mode === 'VOICE' ? <View style={styles.voiceBox}>
-          {!contentAIReady && <Text style={styles.notice}>{t.voiceUnavailable}</Text>}
-          {!recordingUri && <>
-            {!recorderStatus.isRecording ? <Pressable accessibilityRole="button" onPress={() => void startRecording()} style={styles.recordButton}><Text style={styles.recordDot}>●</Text><Text style={styles.recordText}>{t.start}</Text></Pressable>
-              : <Pressable accessibilityRole="button" onPress={() => void stopRecording()} style={[styles.recordButton, styles.recording]}><Text style={styles.recordDot}>■</Text><Text style={styles.recordText}>{t.stop}  {timer}</Text></Pressable>}
-          </>}
+          {!recordingUri && !recorderStatus.isRecording && <Pressable accessibilityRole="button" onPress={() => void startRecording()} style={styles.recordButton}><Text style={styles.recordDot}>&#x25CF;</Text><Text style={styles.recordText}>{t.start}</Text></Pressable>}
+          {recorderStatus.isRecording && <Pressable accessibilityRole="button" onPress={() => void stopRecording()} style={[styles.recordButton, styles.recording]}><Text style={styles.recordDot}>&#x25A0;</Text><Text style={styles.recordText}>{t.stop}  {timer}</Text></Pressable>}
           {!!recordingUri && <View style={styles.recordingTools}>
             <Text style={styles.muted}>{t.duration}: {timer}</Text>
-            <View style={styles.inlineButtons}><Pressable accessibilityRole="button" disabled={!player} onPress={() => player?.play()} style={[styles.secondary, !player && styles.disabled]}><Text style={styles.secondaryText}>{t.play}</Text></Pressable>
-              <Pressable accessibilityRole="button" onPress={() => { setRecordingUri(null); setAIResult(null); setDescription(''); setSeconds(0); }} style={styles.secondary}><Text style={styles.secondaryText}>{t.redo}</Text></Pressable></View>
-            {contentAIReady && <Pressable accessibilityRole="button" disabled={busy !== null || !aiConsent} onPress={() => void understandVoice()} style={[styles.primary, (!aiConsent || busy !== null) && styles.disabled]}>
-              {busy === 'understanding' ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>{t.transcribe}</Text>}</Pressable>}
+            <View style={styles.inlineButtons}>
+              <Pressable accessibilityRole="button" disabled={!player} onPress={() => player?.play()} style={[styles.secondary, !player && styles.disabled]}><Text style={styles.secondaryText}>{t.play}</Text></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { setRecordingUri(null); setSeconds(0); }} style={styles.secondary}><Text style={styles.secondaryText}>{t.redo}</Text></Pressable>
+            </View>
           </View>}
         </View> : <>
           <Text style={styles.label}>{t.narrative}</Text>
-          <TextInput accessibilityLabel={t.narrative} value={description} onChangeText={(value) => { setDescription(value); setAIResult(null); setClarificationHistory([]); setClarificationAnswer(''); setSubject(''); setSummary(''); }} multiline maxLength={10000} textAlignVertical="top" placeholder={t.hint} style={styles.textarea} />
-          {contentAIReady ? <View style={styles.aiBox}>
-            <Pressable accessibilityRole="checkbox" accessibilityLabel={t.consent} accessibilityState={{ checked: aiConsent }} onPress={() => setAIConsent(!aiConsent)} style={styles.consentRow}><View style={[styles.checkbox, aiConsent && styles.checkboxChecked]}>{aiConsent && <Text style={styles.checkboxTick}>✓</Text>}</View><Text style={styles.consentText}>{t.consent}</Text></Pressable>
-            {!aiResult && <Pressable accessibilityRole="button" disabled={busy !== null || !aiConsent || !description.trim()} onPress={() => void understandText()} style={[styles.secondary, (!aiConsent || busy !== null) && styles.disabled]}>
-              {busy === 'understanding' ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.secondaryText}>{t.understand}</Text>}</Pressable>}
-          </View> : <Text style={styles.notice}>{t.aiPending}</Text>}
+          <TextInput accessibilityLabel={t.narrative} value={description} onChangeText={setDescription} multiline maxLength={10000} textAlignVertical="top" placeholder={t.hint} style={styles.textarea} />
         </>}
-        {contentAIReady && mode === 'VOICE' && <View style={styles.aiBox}>
-          <Pressable accessibilityRole="checkbox" accessibilityLabel={t.consent} accessibilityState={{ checked: aiConsent }} onPress={() => setAIConsent(!aiConsent)} style={styles.consentRow}><View style={[styles.checkbox, aiConsent && styles.checkboxChecked]}>{aiConsent && <Text style={styles.checkboxTick}>✓</Text>}</View><Text style={styles.consentText}>{t.consent}</Text></Pressable>
-        </View>}
-
-        {!!description && mode === 'VOICE' && <><Text style={styles.label}>{t.transcript}</Text><TextInput accessibilityLabel={t.transcript} value={description} onChangeText={(value) => { setDescription(value); setAIResult(null); setClarificationHistory([]); setClarificationAnswer(''); setSubject(''); setSummary(''); }} multiline maxLength={10000} textAlignVertical="top" style={styles.textarea} /></>}
-        {aiResult && <View style={styles.aiResult}>
-          <Text style={styles.label}>{flow.subject}</Text><TextInput accessibilityLabel={flow.subjectHint} value={subject} onChangeText={setSubject} maxLength={200} style={styles.input} />
-          <Text style={styles.label}>{t.summary}</Text><TextInput accessibilityLabel={t.summary} value={summary} onChangeText={setSummary} multiline maxLength={2000} textAlignVertical="top" style={styles.summaryInput} />
-          <Pressable accessibilityRole="button" accessibilityLabel={t.listen} disabled={busy !== null || !aiConsent || !summary.trim()} onPress={() => void playSummary()} style={[styles.secondary, (busy !== null || !aiConsent || !summary.trim()) && styles.disabled]}>
-            {busy === 'speech' ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.secondaryText}>{t.listen}</Text>}
+        <View style={styles.aiBox}>
+          <Pressable accessibilityRole="checkbox" accessibilityLabel={t.consent} accessibilityState={{ checked: aiConsent }} onPress={() => setAIConsent(!aiConsent)} style={styles.consentRow}>
+            <View style={[styles.checkbox, aiConsent && styles.checkboxChecked]}>{aiConsent && <Text style={styles.checkboxTick}>&#x2713;</Text>}</View>
+            <Text style={styles.consentText}>{t.consent}</Text>
           </Pressable>
-          {!!aiResult.clarification_question && <><Text accessibilityRole="header" style={styles.question}>{aiResult.clarification_question}</Text>
-            {clarificationHistory.length >= MAX_CLARIFICATION_TURNS ? <Text style={styles.note}>{flow.limit}</Text> : <>
-              <TextInput accessibilityLabel={t.answer} value={clarificationAnswer} onChangeText={setClarificationAnswer} maxLength={1000} placeholder={t.answer} style={styles.input} />
-              <Pressable accessibilityRole="button" disabled={busy !== null || !aiConsent || !clarificationAnswer.trim()} onPress={() => void understandText()} style={[styles.secondary, (busy !== null || !aiConsent || !clarificationAnswer.trim()) && styles.disabled]}>
-                {busy === 'understanding' ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.secondaryText}>{flow.continue}</Text>}</Pressable>
-            </>}</>}
-          <Text style={styles.note}>{t.anonymous}</Text>
-        </View>}
-
-        <View style={styles.locationBox}>
-          <Text style={styles.label}>{t.location}</Text>
-          {!!selectedLocation && <Text style={styles.selectedLocation}>{t.selected}: {selectedLocation.parent_path}</Text>}
-          {!selectedLocation && <>
-            <View style={styles.searchRow}><TextInput accessibilityLabel={t.location} value={locationQuery} onChangeText={setLocationQuery} maxLength={160} placeholder={t.locationHint} style={[styles.input, styles.searchInput]} />
-              <Pressable accessibilityRole="button" disabled={busy === 'location' || locationQuery.trim().length < 2} onPress={() => void searchLocations()} style={styles.searchButton}>{busy === 'location' ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.searchText}>{t.search}</Text>}</Pressable></View>
-            {!!locations.length && <Text style={styles.muted}>{t.searchResult}</Text>}
-            {locations.slice(0, 6).map((item) => <Pressable key={item.area_id} accessibilityRole="button" onPress={() => { setSelectedLocation(item); setLocationMessage(''); }} style={styles.locationResult}>
-              <Text style={styles.locationLabel}>{item.label}</Text><Text style={styles.locationPath}>{item.parent_path}</Text><Text style={styles.choose}>{t.choose}</Text>
-            </Pressable>)}
-            {!!locationMessage && <Text accessibilityRole="alert" style={styles.error}>{locationMessage}</Text>}
-            <Text style={styles.muted}>{t.locationLater}</Text>
-          </>}
+          {!aiConsent && <Text style={styles.note}>{t.noAIReview}</Text>}
         </View>
-
         <View style={styles.attachmentRow}>
-          {attachment ? <View style={styles.attachmentPill}><Text style={styles.attachmentName} numberOfLines={1}>{attachment.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={t.remove} onPress={() => setAttachment(null)}><Text style={styles.remove}>×</Text></Pressable></View>
-            : <Pressable accessibilityRole="button" onPress={() => void chooseAttachment()} style={styles.attachmentButton}><Text style={styles.attachmentPlus}>＋</Text><Text style={styles.attachmentText}>{t.attachment}</Text></Pressable>}
+          {attachment ? <View style={styles.attachmentPill}><Text style={styles.attachmentName} numberOfLines={1}>{attachment.name}</Text><Pressable accessibilityRole="button" accessibilityLabel={t.remove} onPress={() => setAttachment(null)}><Text style={styles.remove}>&#x00D7;</Text></Pressable></View>
+            : <Pressable accessibilityRole="button" onPress={() => void chooseAttachment()} style={styles.attachmentButton}><Text style={styles.attachmentPlus}>&#xFF0B;</Text><Text style={styles.attachmentText}>{t.attachment}</Text></Pressable>}
         </View>
         {!!message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
-        <Pressable accessibilityRole="button" disabled={busy !== null || !description.trim()} onPress={() => void submit()} style={[styles.primary, (!description.trim() || busy !== null) && styles.disabled]}>
+        <Pressable accessibilityRole="button" disabled={busy !== null || (mode === 'VOICE' ? !recordingUri || recorderStatus.isRecording : !description.trim())} onPress={() => void submit()} style={[styles.primary, (busy !== null || (mode === 'VOICE' ? !recordingUri || recorderStatus.isRecording : !description.trim())) && styles.disabled]}>
           {busy === 'submit' ? <ActivityIndicator color={colors.ink} /> : <Text style={styles.primaryText}>{t.submit}</Text>}
         </Pressable>
       </>}
