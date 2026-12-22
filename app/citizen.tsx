@@ -3,11 +3,11 @@ import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from '
 import { useRouter } from 'expo-router';
 import { FixZupHeader, Language } from '../src/FixZupHeader';
 import { getProfile, logout, updateProfile } from '../src/api/client';
-import { colors, pageWidth } from '../src/theme';
+import { colors } from '../src/theme';
 
 const copy = {
-  en: { help: 'How can we help?', intro: 'Tell us what needs attention.', submit: 'Submit grievance', submitHint: 'Describe what happened in your own words', mine: 'My grievances', mineHint: 'See updates and progress', profile: 'Profile', messages: 'Messages', signOut: 'Sign out', error: 'Your session is unavailable. Please sign in again.' },
-  te: { help: 'మేము మీకు ఎలా సహాయం చేయగలం?', intro: 'శ్రద్ధ అవసరమైన విషయాన్ని మాకు చెప్పండి.', submit: 'ఫిర్యాదు సమర్పించండి', submitHint: 'ఏం జరిగిందో మీ మాటల్లో వివరించండి', mine: 'నా ఫిర్యాదులు', mineHint: 'తాజా సమాచారం, పురోగతిని చూడండి', profile: 'ప్రొఫైల్', messages: 'సందేశాలు', signOut: 'సైన్ అవుట్', error: 'మీ సెషన్ అందుబాటులో లేదు. మళ్లీ సైన్ ఇన్ చేయండి.' },
+  en: { help: 'How can we help you?', intro: 'Tell us your problem in your own words.', submit: 'Submit grievance', submitHint: 'Speak or type your problem', mine: 'My grievances', mineHint: 'Check your complaint status', profile: 'My profile', messages: 'Messages', signOut: 'Sign out', error: 'Your session is unavailable. Please sign in again.' },
+  te: { help: 'మేము మీకు ఎలా సహాయం చేయగలం?', intro: 'మీ సమస్యను మీ మాటల్లో చెప్పండి.', submit: 'ఫిర్యాదు నమోదు చేయండి', submitHint: 'మీ సమస్యను మాట్లాడి లేదా టైప్ చేసి చెప్పండి', mine: 'నా ఫిర్యాదులు', mineHint: 'మీ ఫిర్యాదు స్థితిని చూడండి', profile: 'నా వివరాలు', messages: 'సందేశాలు', signOut: 'సైన్ అవుట్', error: 'మీ సెషన్ అందుబాటులో లేదు. మళ్లీ సైన్ ఇన్ చేయండి.' },
 } as const;
 
 type Profile = Awaited<ReturnType<typeof getProfile>>;
@@ -41,23 +41,22 @@ export default function CitizenHome() {
   }
 
   return <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+    <ImageBackground pointerEvents="none" source={require('../assets/fixzup-art.webp')} imageStyle={styles.workspaceArt} style={styles.workspaceArtWrap} />
+    <View pointerEvents="none" style={styles.workspaceShade} />
     <FixZupHeader language={language} onLanguageChange={changeLanguage} right={<>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.messages} onPress={() => router.push('/messages')} style={styles.quietLink}><Text style={styles.linkText}>{t.messages}</Text></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={() => router.push('/citizen-profile')} style={styles.iconButton}><Text style={styles.userIcon}>●</Text></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={t.signOut} onPress={() => void logout().then(() => router.replace('/signin')).catch(() => setError(true))} style={styles.signOut}><Text style={styles.linkText}>{t.signOut}</Text></Pressable>
     </>} />
     {error ? <View style={styles.errorBox}><Text accessibilityRole="alert" style={styles.errorText}>{t.error}</Text>
       <Pressable accessibilityRole="button" onPress={() => router.replace('/signin')} style={styles.darkButton}><Text style={styles.darkText}>{language === 'te' ? 'సైన్ ఇన్' : 'Sign in'}</Text></Pressable></View>
       : profile && <>
-        <ImageBackground source={require('../assets/fixzup-art.webp')} imageStyle={styles.artImage} style={styles.hero}>
-          <View style={styles.heroOverlay} />
+        <View style={styles.hero}>
           <View style={styles.heroContent}>
             <Text accessibilityRole="header" style={styles.heroTitle}>{t.help}</Text>
             <Text style={styles.heroIntro}>{t.intro}</Text>
           </View>
-        </ImageBackground>
+        </View>
         <View style={styles.actionList}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/new-grievance')} style={({ pressed }) => [styles.actionCard, pressed && styles.pressed]}>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/new-grievance')} style={({ pressed }) => [styles.actionCard, styles.primaryCard, pressed && styles.pressed]}>
             <View style={styles.actionIcon}><Text style={styles.plus}>＋</Text></View>
             <View style={styles.actionCopy}><Text style={styles.actionTitle}>{t.submit}</Text><Text style={styles.actionHint}>{t.submitHint}</Text></View>
             <Text style={styles.chevron}>›</Text>
@@ -68,31 +67,38 @@ export default function CitizenHome() {
             <Text style={styles.chevron}>›</Text>
           </Pressable>
         </View>
+        <View style={styles.citizenLinks}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.profile} onPress={() => router.push('/citizen-profile')} style={styles.profileLink}><View style={styles.userGlyph}><View style={styles.userHead} /><View style={styles.userBody} /></View><Text style={styles.linkText}>{t.profile}</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.messages} onPress={() => router.push('/messages')}><Text style={styles.linkText}>{t.messages}</Text></Pressable>
+        </View>
       </>}
     <View style={styles.footer}><Text style={styles.footerText}>© FixZup</Text><Text style={styles.footerText}>{language === 'te' ? 'ప్రభుత్వ సేవల కోసం' : 'Civic services'}</Text></View>
   </ScrollView>;
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: colors.paper },
-  pageContent: { flexGrow: 1, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 20 },
-  hero: { width: '100%', maxWidth: pageWidth, minHeight: 260, alignSelf: 'center', justifyContent: 'flex-end', overflow: 'hidden', borderRadius: 22, backgroundColor: colors.ink },
-  artImage: { borderRadius: 22, resizeMode: 'cover' },
-  heroOverlay: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(18,17,22,0.58)' },
+  page: { flex: 1, backgroundColor: '#24231e' },
+  pageContent: { flexGrow: 1, paddingHorizontal: 0, paddingTop: 12, paddingBottom: 0 },
+  workspaceArtWrap: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  workspaceArt: { resizeMode: 'cover' },
+  workspaceShade: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(23,22,28,0.70)' },
+  hero: { width: '92%', maxWidth: 680, minHeight: 160, alignSelf: 'center', justifyContent: 'center', overflow: 'hidden', borderRadius: 24, backgroundColor: 'rgba(23,22,28,0.91)', marginBottom: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.19)' },
   heroContent: { padding: 28, gap: 8 },
-  heroTitle: { color: colors.lime, fontSize: 30, lineHeight: 38, fontWeight: '700' },
-  heroIntro: { color: colors.white, fontSize: 16, lineHeight: 24 },
-  actionList: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', gap: 12, marginTop: 18 },
-  actionCard: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, borderRadius: 15, minHeight: 86, paddingHorizontal: 16, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 14 },
-  pressed: { backgroundColor: '#FAFAFB', transform: [{ scale: 0.995 }] },
-  actionIcon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: colors.softLime },
+  heroTitle: { color: colors.white, fontSize: 30, lineHeight: 38, fontWeight: '700' },
+  heroIntro: { color: '#E1E1E4', fontSize: 19, lineHeight: 27 },
+  actionList: { width: '92%', maxWidth: 680, alignSelf: 'center', gap: 0, marginTop: 0 },
+  actionCard: { backgroundColor: 'rgba(255,255,255,0.96)', borderWidth: 1, borderColor: '#D2D2D8', borderRadius: 18, minHeight: 104, paddingHorizontal: 23, paddingVertical: 20, flexDirection: 'row', alignItems: 'center', gap: 17, marginVertical: 8 },
+  primaryCard: { backgroundColor: colors.lime, borderColor: colors.lime },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.995 }] },
+  actionIcon: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: 'rgba(23,22,28,0.09)' },
   plus: { fontSize: 28, lineHeight: 32, color: colors.ink }, listIcon: { fontSize: 30, lineHeight: 31, color: colors.ink },
-  actionCopy: { flex: 1, gap: 4 }, actionTitle: { color: colors.ink, fontSize: 18, fontWeight: '700' }, actionHint: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  chevron: { color: colors.muted, fontSize: 30, paddingHorizontal: 4 },
-  footer: { width: '100%', maxWidth: pageWidth, alignSelf: 'center', marginTop: 'auto', paddingTop: 26, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  footerText: { color: colors.muted, fontSize: 12 },
+  actionCopy: { flex: 1, gap: 4 }, actionTitle: { color: colors.ink, fontSize: 23, fontWeight: '700' }, actionHint: { color: colors.ink, fontSize: 15, lineHeight: 21, opacity: 0.78 },
+  chevron: { color: colors.ink, fontSize: 30, paddingHorizontal: 4 },
+  citizenLinks: { width: '92%', maxWidth: 680, alignSelf: 'center', flexDirection: 'row', gap: 20, paddingHorizontal: 4, paddingVertical: 10 },
+  profileLink: { flexDirection: 'row', alignItems: 'center', gap: 7 }, userGlyph: { width: 18, height: 20, alignItems: 'center', justifyContent: 'flex-end' }, userHead: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.white, marginBottom: 2 }, userBody: { width: 14, height: 9, borderTopLeftRadius: 7, borderTopRightRadius: 7, backgroundColor: colors.white },
+  footer: { width: '100%', alignSelf: 'stretch', marginTop: 'auto', minHeight: 64, paddingHorizontal: 22, paddingVertical: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(23,22,28,0.94)' },
+  footerText: { color: '#DDDDDF', fontSize: 12, textAlign: 'center' },
   quietLink: { paddingHorizontal: 8, paddingVertical: 9 }, linkText: { color: colors.white, fontWeight: '600' },
-  iconButton: { width: 38, height: 38, borderRadius: 20, backgroundColor: colors.softLime, alignItems: 'center', justifyContent: 'center' }, userIcon: { color: colors.ink, fontSize: 16 },
   signOut: { paddingHorizontal: 9, paddingVertical: 9 },
   errorBox: { width: '100%', maxWidth: 650, alignSelf: 'center', padding: 24, borderRadius: 18, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, gap: 16 },
   errorText: { color: colors.error, lineHeight: 22 }, darkButton: { minHeight: 48, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', borderRadius: 10 }, darkText: { color: colors.lime, fontWeight: '700' },
