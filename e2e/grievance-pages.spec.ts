@@ -3,7 +3,9 @@ import { expect, test, type Page } from '@playwright/test';
 type RequestBody = Record<string, unknown>;
 
 function mockIdentityAndGrievances(page: Page,
-  submit: (body: RequestBody) => void, language: 'en'|'te' = 'en') {
+  submit: (body: RequestBody) => void, language: 'en'|'te' = 'en',
+  detailResponse?: () => RequestBody) {
+  let detailRequests = 0;
   return page.route('**/api/v1/**', async (route) => {
     const url = new URL(route.request().url());
     const origin = route.request().headers().origin ?? 'http://127.0.0.1:8081';
@@ -18,6 +20,14 @@ function mockIdentityAndGrievances(page: Page,
       address_line2: null, postal_code: '500001', country_id: 1, state_area_id: 1,
       district_area_id: 2, sub_district_area_id: 3, local_body_area_id: 4, city_area_id: 5,
       email: null, email_verified: false });
+    if (/\/grievances\/\d+$/.test(url.pathname) && route.request().method() === 'GET') {
+      detailRequests += 1;
+      return json(detailResponse?.() ?? { ticket_id: 75, ticket_number: 'FZU-75', title: null,
+        current_status: 'OPEN', created_at: '2026-12-15T12:00:00Z', description: 'Synthetic water supply interruption.',
+        language_code: language, priority: null, incident_area_id: null, area_label: null, summary: null,
+        department_name: null, officer_name: null, officer_designation: null, officer_public_email: null,
+        routing_state: 'PENDING', routing_reason: null, status_history: [], processing_status: 'PENDING' });
+    }
     if (url.pathname.endsWith('/grievances') && route.request().method() === 'POST') {
       submit(route.request().postDataJSON() as RequestBody);
       return json({ ticket_id: 75, ticket_number: 'FZU-75', created: true,
@@ -50,6 +60,8 @@ test('citizen submits typed grievance once without pre-submission AI or location
   await page.getByRole('button', { name: 'Submit grievance' }).click();
 
   await expect(page.getByText('FZU-75')).toBeVisible();
+  await expect(page.getByText('Registration succeeded. Processing and assignment are separate.')).toBeVisible();
+  await expect(page.getByText('Processing is pending')).toBeVisible();
   expect(submitted).toHaveLength(1);
   expect(submitted[0]).toMatchObject({ input_mode: 'TEXT',
     description: 'Synthetic public park water tap is not working.',
@@ -63,6 +75,44 @@ test('citizen submits typed grievance once without pre-submission AI or location
   await expect(page.getByText('FZU-75', { exact: false })).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: /FZU-75/ }).click();
   await expect(page.getByText('Synthetic water supply interruption.')).toBeVisible();
+});
+
+test('citizen automatically sees backend assignment details after processing', async ({ page }) => {
+  const assigned = { ticket_id: 75, ticket_number: 'FZU-75', title: 'Water supply', current_status: 'OPEN',
+    created_at: '2026-12-15T12:00:00Z', description: 'Tap is broken.', language_code: 'en', priority: null,
+    incident_area_id: 8, area_label: 'Synthetic Ward', summary: 'Repair the public tap.', department_name: 'Water Department',
+    officer_name: 'Officer Example', officer_designation: 'Field Officer', officer_public_email: 'officer@example.gov',
+    routing_state: 'ASSIGNED', routing_reason: null, status_history: [], processing_status: 'COMPLETED' };
+  await mockIdentityAndGrievances(page, () => undefined, 'en', () => assigned);
+  await page.goto('/citizen', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Submit grievance' }).click();
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.getByLabel('What happened?').fill('Synthetic tap repair request.');
+  await page.getByRole('button', { name: 'Submit grievance' }).click();
+  await expect(page.getByText('Repair the public tap.')).toBeVisible();
+  await expect(page.getByText('Synthetic Ward')).toBeVisible();
+  await expect(page.getByText('Water Department')).toBeVisible();
+  await expect(page.getByText('Officer Example')).toBeVisible();
+  await expect(page.getByText('Field Officer')).toBeVisible();
+  await expect(page.getByText('officer@example.gov')).toBeVisible();
+  await expect(page.getByText('Processing complete')).toBeVisible();
+});
+
+test('citizen sees backend human-review reason without fabricated assignee', async ({ page }) => {
+  const review = { ticket_id: 75, ticket_number: 'FZU-75', title: null, current_status: 'OPEN',
+    created_at: '2026-12-15T12:00:00Z', description: null, language_code: 'en', priority: null,
+    incident_area_id: null, area_label: null, summary: 'Needs review.', department_name: null,
+    officer_name: null, officer_designation: null, officer_public_email: null,
+    routing_state: 'PENDING', routing_reason: 'Human review required', status_history: [], processing_status: 'COMPLETED' };
+  await mockIdentityAndGrievances(page, () => undefined, 'en', () => review);
+  await page.goto('/citizen', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Submit grievance' }).click();
+  await page.getByRole('button', { name: 'Type', exact: true }).click();
+  await page.getByLabel('What happened?').fill('Synthetic review request.');
+  await page.getByRole('button', { name: 'Submit grievance' }).click();
+  await expect(page.getByText('Human review required')).toBeVisible();
+  await expect(page.getByText('Officer Example')).toHaveCount(0);
+  await expect(page.getByText('Officer assignment is pending')).toBeVisible();
 });
 
 test('citizen records and submits Telugu voice audio directly', async ({ page }) => {

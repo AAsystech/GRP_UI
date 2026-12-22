@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ImageBackground, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { File } from 'expo-file-system';
 import { createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState, type AudioPlayer } from 'expo-audio';
 import { FixZupHeader, Language } from '../src/FixZupHeader';
-import { bytesToBase64, getProfile, submitGrievance } from '../src/api/client';
+import { bytesToBase64, getGrievanceDetail, getProfile, submitGrievance, type GrievanceRecord } from '../src/api/client';
 import { colors, pageWidth } from '../src/theme';
 import { Platform } from 'react-native';
 
@@ -13,9 +13,9 @@ type AttachmentFile = { name: string; size: number; type: string; arrayBuffer():
 type PickedAttachment = { file: AttachmentFile; name: string; type: 'image/jpeg'|'image/png'|'application/pdf' };
 const copy = {
   en: {
-    title: 'Tell us what happened', intro: 'Use your own words. You do not need to choose a category or department.', speak: 'Speak', speakSub: 'Record your grievance in English or Telugu', type: 'Type', typeSub: 'Write it in your own words', chooseTitle: 'How would you like to share it?', change: 'Change method', back: 'Home', narrative: 'What happened?', hint: 'Describe the issue and the place if you know it. Do not include passwords or identity numbers.', start: 'Start recording', stop: 'Stop recording', play: 'Play recording', listen: 'Listen to summary', speechLoading: 'Preparing audio…', speechError: 'Audio assistance is unavailable right now.', pause: 'Pause', redo: 'Record again', transcribe: 'Continue with this recording', recording: 'Recording', duration: 'Duration', micDenied: 'Microphone permission was denied. You can allow it in device settings or type your grievance.', micUnavailable: 'Recording could not start on this device.', summary: 'Suggested summary — review and edit', question: 'A detail would help', answer: 'Your answer (optional)', location: 'Where did this happen? (optional)', locationHint: 'Search for a place, village or local body', search: 'Search', searchResult: 'Choose the incident location', selected: 'Confirmed incident location', locationLater: 'If the place is unclear, submit now and confirm it later. We will not assume it happened at your home.', attachment: 'Add photo or document (optional)', attachmentAdded: 'Attachment added', submit: 'Submit grievance', sending: 'Submitting…', required: 'Describe what happened before submitting.', success: 'Grievance registered', reference: 'Your reference number', route: 'Processing status', pendingLocation: 'Finding the incident location', pendingRouting: 'Routing is in progress', assigned: 'Assigned', humanReview: 'Needs staff review', myGrievances: 'My grievances', home: 'Home', failed: 'We could not submit the grievance. Please try again.', attachmentFailed: 'The grievance was registered, but the attachment could not be saved. You can retry from your device.', attachError: 'Use a PDF, PNG or JPEG file up to 10 MB.', tryAgain: 'Try again', remove: 'Remove attachment', anonymous: 'AI suggestions are recommendations. You can edit or ignore them. Your grievance is submitted only when you choose Submit.', searchFailed: 'We could not search for that place. Try another name.', choose: 'Choose', optional: 'Optional', submitType: 'Type grievance', useVoice: 'Speak grievance', transcript: 'Review transcription', language: 'Language', pleaseWait: 'Please wait', createAgain: 'Start another grievance' },
+    title: 'Tell us what happened', intro: 'Use your own words. You do not need to choose a category or department.', speak: 'Speak', speakSub: 'Record your grievance in English or Telugu', type: 'Type', typeSub: 'Write it in your own words', chooseTitle: 'How would you like to share it?', change: 'Change method', back: 'Home', narrative: 'What happened?', hint: 'Describe the issue and the place if you know it. Do not include passwords or identity numbers.', start: 'Start recording', stop: 'Stop recording', play: 'Play recording', listen: 'Listen to summary', speechLoading: 'Preparing audio…', speechError: 'Audio assistance is unavailable right now.', pause: 'Pause', redo: 'Record again', transcribe: 'Continue with this recording', recording: 'Recording', duration: 'Duration', micDenied: 'Microphone permission was denied. You can allow it in device settings or type your grievance.', micUnavailable: 'Recording could not start on this device.', summary: 'Suggested summary — review and edit', question: 'A detail would help', answer: 'Your answer (optional)', location: 'Where did this happen? (optional)', locationHint: 'Search for a place, village or local body', search: 'Search', searchResult: 'Choose the incident location', selected: 'Confirmed incident location', locationLater: 'If the place is unclear, submit now and confirm it later. We will not assume it happened at your home.', attachment: 'Add photo or document (optional)', attachmentAdded: 'Attachment added', submit: 'Submit grievance', sending: 'Submitting…', required: 'Describe what happened before submitting.', success: 'Grievance registered', reference: 'Your reference number', route: 'Processing status', pendingLocation: 'Finding the incident location', pendingRouting: 'Routing is in progress', assigned: 'Assigned', humanReview: 'Needs staff review', myGrievances: 'My grievances', home: 'Home', failed: 'We could not submit the grievance. Please try again.', attachmentFailed: 'The grievance was registered, but the attachment could not be saved. You can retry from your device.', attachError: 'Use a PDF, PNG or JPEG file up to 10 MB.', tryAgain: 'Try again', remove: 'Remove attachment', anonymous: 'AI suggestions are recommendations. You can edit or ignore them. Your grievance is submitted only when you choose Submit.', searchFailed: 'We could not search for that place. Try another name.', choose: 'Choose', optional: 'Optional', submitType: 'Type grievance', useVoice: 'Speak grievance', transcript: 'Review transcription', language: 'Language', pleaseWait: 'Please wait', createAgain: 'Start another grievance', registeredNote: 'Registration succeeded. Processing and assignment are separate.', issueSummary: 'Issue summary', incidentLocation: 'Incident location', department: 'Department', officer: 'Assigned officer', designation: 'Designation', officialEmail: 'Official public email', processingPending: 'Processing is pending', processingRunning: 'Processing is underway', processingRetry: 'Processing will retry', processingComplete: 'Processing complete', processingFailed: 'Processing failed', assignmentPending: 'Officer assignment is pending', detailUnavailable: 'Latest processing details are temporarily unavailable.' },
   te: {
-    title: 'ఏం జరిగిందో మాకు చెప్పండి', intro: 'మీ మాటల్లో వివరించండి. వర్గం లేదా శాఖను ఎంచుకోవాల్సిన అవసరం లేదు.', speak: 'మాట్లాడండి', speakSub: 'తెలుగు లేదా ఆంగ్లంలో ఫిర్యాదును రికార్డ్ చేయండి', type: 'టైప్ చేయండి', typeSub: 'మీ మాటల్లో రాయండి', chooseTitle: 'మీరు ఎలా తెలియజేయాలనుకుంటున్నారు?', change: 'విధానాన్ని మార్చండి', back: 'ప్రధాన పేజీ', narrative: 'ఏం జరిగింది?', hint: 'సమస్యను, తెలిసినట్లయితే అది జరిగిన ప్రదేశాన్ని వివరించండి. పాస్‌వర్డ్‌లు లేదా గుర్తింపు సంఖ్యలు ఇవ్వవద్దు.', start: 'రికార్డింగ్ ప్రారంభించండి', stop: 'రికార్డింగ్ ఆపండి', play: 'రికార్డింగ్ వినండి', listen: 'సారాంశాన్ని వినండి', speechLoading: 'ఆడియో సిద్ధమవుతోంది…', speechError: 'ప్రస్తుతం ఆడియో సహాయం అందుబాటులో లేదు.', pause: 'ఆపండి', redo: 'మళ్లీ రికార్డ్ చేయండి', transcribe: 'ఈ రికార్డింగ్‌తో కొనసాగండి', recording: 'రికార్డ్ అవుతోంది', duration: 'సమయం', micDenied: 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. పరికర సెట్టింగ్‌లలో అనుమతించండి లేదా ఫిర్యాదును టైప్ చేయండి.', micUnavailable: 'ఈ పరికరంలో రికార్డింగ్ ప్రారంభించలేకపోయాం.', summary: 'సూచించిన సారాంశం — పరిశీలించి సవరించండి', question: 'ఈ వివరాన్ని చెప్పండి', answer: 'మీ సమాధానం (ఐచ్ఛికం)', location: 'ఇది ఎక్కడ జరిగింది? (ఐచ్ఛికం)', locationHint: 'ప్రదేశం, గ్రామం లేదా స్థానిక సంస్థను వెతకండి', search: 'వెతకండి', searchResult: 'సమస్య జరిగిన ప్రదేశాన్ని ఎంచుకోండి', selected: 'నిర్ధారించిన ఘటన ప్రదేశం', locationLater: 'ప్రదేశం స్పష్టంగా లేకపోతే ఇప్పుడే సమర్పించి తర్వాత నిర్ధారించండి. ఇది మీ ఇంటి వద్ద జరిగిందని మేము ఊహించము.', attachment: 'ఫోటో లేదా పత్రం జోడించండి (ఐచ్ఛికం)', attachmentAdded: 'ఫైల్ జోడించబడింది', submit: 'ఫిర్యాదు సమర్పించండి', sending: 'సమర్పిస్తోంది…', required: 'సమర్పించే ముందు ఏం జరిగిందో వివరించండి.', success: 'ఫిర్యాదు నమోదు అయింది', reference: 'మీ సూచిక సంఖ్య', route: '\u0c2a\u0c4d\u0c30\u0c3e\u0c38\u0c46\u0c38\u0c3f\u0c02\u0c17\u0c4d \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f', pendingLocation: '\u0c18\u0c1f\u0c28 \u0c2a\u0c4d\u0c30\u0c26\u0c47\u0c36\u0c3e\u0c28\u0c4d\u0c28\u0c3f \u0c17\u0c41\u0c30\u0c4d\u0c24\u0c3f\u0c38\u0c4d\u0c24\u0c4b\u0c02\u0c26\u0c3f', pendingRouting: '\u0c26\u0c3e\u0c30\u0c3f \u0c1a\u0c42\u0c2a\u0c41\u0c24\u0c4b\u0c02\u0c26\u0c3f', assigned: 'కేటాయించబడింది', humanReview: 'సిబ్బంది పరిశీలన అవసరం', myGrievances: 'నా ఫిర్యాదులు', home: 'ప్రధాన పేజీ', failed: 'ఫిర్యాదును సమర్పించలేకపోయాం. మళ్లీ ప్రయత్నించండి.', attachmentFailed: 'ఫిర్యాదు నమోదు అయింది, కానీ జోడింపును భద్రపరచలేకపోయాం. పరికరం నుంచి మళ్లీ ప్రయత్నించండి.', attachError: '10 MB లోపు PDF, PNG లేదా JPEG ఫైల్ ఎంచుకోండి.', tryAgain: 'మళ్లీ ప్రయత్నించండి', remove: 'జోడింపును తొలగించండి', anonymous: 'AI సూచనలు సిఫార్సులు మాత్రమే. వాటిని సవరించవచ్చు లేదా పట్టించుకోకపోవచ్చు. మీరు సమర్పించు ఎంచుకున్నప్పుడు మాత్రమే ఫిర్యాదు నమోదు అవుతుంది.', searchFailed: 'ఆ ప్రదేశాన్ని వెతకలేకపోయాం. మరో పేరు ప్రయత్నించండి.', choose: 'ఎంచుకోండి', optional: 'ఐచ్ఛికం', submitType: 'ఫిర్యాదును టైప్ చేయండి', useVoice: 'ఫిర్యాదును మాట్లాడండి', transcript: 'లిప్యంతరీకరణను పరిశీలించండి', language: 'భాష', pleaseWait: 'దయచేసి వేచి ఉండండి', createAgain: 'మరో ఫిర్యాదు నమోదు చేయండి' },
+    title: 'ఏం జరిగిందో మాకు చెప్పండి', intro: 'మీ మాటల్లో వివరించండి. వర్గం లేదా శాఖను ఎంచుకోవాల్సిన అవసరం లేదు.', speak: 'మాట్లాడండి', speakSub: 'తెలుగు లేదా ఆంగ్లంలో ఫిర్యాదును రికార్డ్ చేయండి', type: 'టైప్ చేయండి', typeSub: 'మీ మాటల్లో రాయండి', chooseTitle: 'మీరు ఎలా తెలియజేయాలనుకుంటున్నారు?', change: 'విధానాన్ని మార్చండి', back: 'ప్రధాన పేజీ', narrative: 'ఏం జరిగింది?', hint: 'సమస్యను, తెలిసినట్లయితే అది జరిగిన ప్రదేశాన్ని వివరించండి. పాస్‌వర్డ్‌లు లేదా గుర్తింపు సంఖ్యలు ఇవ్వవద్దు.', start: 'రికార్డింగ్ ప్రారంభించండి', stop: 'రికార్డింగ్ ఆపండి', play: 'రికార్డింగ్ వినండి', listen: 'సారాంశాన్ని వినండి', speechLoading: 'ఆడియో సిద్ధమవుతోంది…', speechError: 'ప్రస్తుతం ఆడియో సహాయం అందుబాటులో లేదు.', pause: 'ఆపండి', redo: 'మళ్లీ రికార్డ్ చేయండి', transcribe: 'ఈ రికార్డింగ్‌తో కొనసాగండి', recording: 'రికార్డ్ అవుతోంది', duration: 'సమయం', micDenied: 'మైక్రోఫోన్ అనుమతి నిరాకరించబడింది. పరికర సెట్టింగ్‌లలో అనుమతించండి లేదా ఫిర్యాదును టైప్ చేయండి.', micUnavailable: 'ఈ పరికరంలో రికార్డింగ్ ప్రారంభించలేకపోయాం.', summary: 'సూచించిన సారాంశం — పరిశీలించి సవరించండి', question: 'ఈ వివరాన్ని చెప్పండి', answer: 'మీ సమాధానం (ఐచ్ఛికం)', location: 'ఇది ఎక్కడ జరిగింది? (ఐచ్ఛికం)', locationHint: 'ప్రదేశం, గ్రామం లేదా స్థానిక సంస్థను వెతకండి', search: 'వెతకండి', searchResult: 'సమస్య జరిగిన ప్రదేశాన్ని ఎంచుకోండి', selected: 'నిర్ధారించిన ఘటన ప్రదేశం', locationLater: 'ప్రదేశం స్పష్టంగా లేకపోతే ఇప్పుడే సమర్పించి తర్వాత నిర్ధారించండి. ఇది మీ ఇంటి వద్ద జరిగిందని మేము ఊహించము.', attachment: 'ఫోటో లేదా పత్రం జోడించండి (ఐచ్ఛికం)', attachmentAdded: 'ఫైల్ జోడించబడింది', submit: 'ఫిర్యాదు సమర్పించండి', sending: 'సమర్పిస్తోంది…', required: 'సమర్పించే ముందు ఏం జరిగిందో వివరించండి.', success: 'ఫిర్యాదు నమోదు అయింది', reference: 'మీ సూచిక సంఖ్య', route: '\u0c2a\u0c4d\u0c30\u0c3e\u0c38\u0c46\u0c38\u0c3f\u0c02\u0c17\u0c4d \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f', pendingLocation: '\u0c18\u0c1f\u0c28 \u0c2a\u0c4d\u0c30\u0c26\u0c47\u0c36\u0c3e\u0c28\u0c4d\u0c28\u0c3f \u0c17\u0c41\u0c30\u0c4d\u0c24\u0c3f\u0c38\u0c4d\u0c24\u0c4b\u0c02\u0c26\u0c3f', pendingRouting: '\u0c26\u0c3e\u0c30\u0c3f \u0c1a\u0c42\u0c2a\u0c41\u0c24\u0c4b\u0c02\u0c26\u0c3f', assigned: 'కేటాయించబడింది', humanReview: 'సిబ్బంది పరిశీలన అవసరం', myGrievances: 'నా ఫిర్యాదులు', home: 'ప్రధాన పేజీ', failed: 'ఫిర్యాదును సమర్పించలేకపోయాం. మళ్లీ ప్రయత్నించండి.', attachmentFailed: 'ఫిర్యాదు నమోదు అయింది, కానీ జోడింపును భద్రపరచలేకపోయాం. పరికరం నుంచి మళ్లీ ప్రయత్నించండి.', attachError: '10 MB లోపు PDF, PNG లేదా JPEG ఫైల్ ఎంచుకోండి.', tryAgain: 'మళ్లీ ప్రయత్నించండి', remove: 'జోడింపును తొలగించండి', anonymous: 'AI సూచనలు సిఫార్సులు మాత్రమే. వాటిని సవరించవచ్చు లేదా పట్టించుకోకపోవచ్చు. మీరు సమర్పించు ఎంచుకున్నప్పుడు మాత్రమే ఫిర్యాదు నమోదు అవుతుంది.', searchFailed: 'ఆ ప్రదేశాన్ని వెతకలేకపోయాం. మరో పేరు ప్రయత్నించండి.', choose: 'ఎంచుకోండి', optional: 'ఐచ్ఛికం', submitType: 'ఫిర్యాదును టైప్ చేయండి', useVoice: 'ఫిర్యాదును మాట్లాడండి', transcript: 'లిప్యంతరీకరణను పరిశీలించండి', language: 'భాష', pleaseWait: 'దయచేసి వేచి ఉండండి', createAgain: 'మరో ఫిర్యాదు నమోదు చేయండి', registeredNote: 'Registration succeeded. Processing and assignment are separate.', issueSummary: 'Issue summary', incidentLocation: 'Incident location', department: 'Department', officer: 'Assigned officer', designation: 'Designation', officialEmail: 'Official public email', processingPending: 'Processing is pending', processingRunning: 'Processing is underway', processingRetry: 'Processing will retry', processingComplete: 'Processing complete', processingFailed: 'Processing failed', assignmentPending: 'Officer assignment is pending', detailUnavailable: 'Latest processing details are temporarily unavailable.' },
 } as const;
 
 
@@ -40,7 +40,11 @@ export default function NewGrievanceScreen() {
   const [attachment, setAttachment] = useState<PickedAttachment | null>(null);
   const [message, setMessage] = useState('');
   const [reference, setReference] = useState('');
-  const [routingState, setRoutingState] = useState('');
+  const [ticketId, setTicketId] = useState<number | null>(null);
+  const [detail, setDetail] = useState<GrievanceRecord | null>(null);
+  const [detailUnavailable, setDetailUnavailable] = useState(false);
+  const detailRequest = useRef(false);
+  const currentTicket = useRef<number | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState(newKey());
   const t = copy[language];
   const recordingTime = Math.max(0, Math.round(recorderStatus.durationMillis / 1000 || seconds));
@@ -68,6 +72,29 @@ export default function NewGrievanceScreen() {
   useEffect(() => {
     if (recordingUri && player) player.replace(recordingUri);
   }, [recordingUri, player]);
+
+  useEffect(() => {
+    if (ticketId === null) return;
+    let active = true;
+    const load = async () => {
+      if (detailRequest.current) return;
+      detailRequest.current = true;
+      try {
+        const value = await getGrievanceDetail(ticketId);
+        if (active && currentTicket.current === ticketId && value.ticket_id === ticketId) {
+          setDetail(value); setDetailUnavailable(false);
+        }
+      } catch {
+        if (active && currentTicket.current === ticketId) setDetailUnavailable(true);
+      } finally { detailRequest.current = false; }
+    };
+    void load();
+    const timer = setInterval(() => {
+      if (detail?.processing_status === 'COMPLETED' || detail?.processing_status === 'FAILED') return;
+      void load();
+    }, 5000);
+    return () => { active = false; clearInterval(timer); };
+  }, [ticketId, detail?.processing_status]);
 
   async function changeLanguage(next: Language) {
     setLanguage(next);
@@ -157,18 +184,22 @@ export default function NewGrievanceScreen() {
       } else {
         result = await submitGrievance({ ...common, input_mode: 'TEXT', description: narrative });
       }
-      setReference(result.ticket_number); setRoutingState(result.routing_state); setIdempotencyKey(newKey());
+      currentTicket.current = result.ticket_id;
+      setTicketId(result.ticket_id); setDetail(null); setDetailUnavailable(false);
+      setReference(result.ticket_number); setIdempotencyKey(newKey());
     } catch (error) {
       const code = error instanceof Error ? error.message : '';
       setMessage(code === 'attachment_invalid' ? t.attachError : code === 'submission_conflict' ? t.tryAgain : t.failed);
     } finally { setBusy(null); }
   }
 
-  function statusLabel() {
-    if (routingState === 'PENDING_LOCATION') return t.pendingLocation;
-    if (routingState === 'ASSIGNED') return t.assigned;
-    if (routingState === 'REVIEW_REQUIRED') return t.humanReview;
-    return t.pendingRouting;
+  function processingLabel() {
+    const status = detail?.processing_status;
+    if (status === 'RUNNING') return t.processingRunning;
+    if (status === 'RETRY') return t.processingRetry;
+    if (status === 'COMPLETED') return t.processingComplete;
+    if (status === 'FAILED') return t.processingFailed;
+    return t.processingPending;
   }
 
   const timer = useMemo(() => `${Math.floor(recordingTime / 60).toString().padStart(2, '0')}:${(recordingTime % 60).toString().padStart(2, '0')}`, [recordingTime]);
@@ -197,10 +228,22 @@ export default function NewGrievanceScreen() {
         <View style={styles.check}><Text style={styles.checkText}>&#x2713;</Text></View>
         <Text accessibilityRole="header" style={styles.modalTitle}>{t.success}</Text>
         <Text style={styles.muted}>{t.reference}</Text><Text style={styles.reference}>{reference}</Text>
-        <Text style={styles.status}>{t.route}: {statusLabel()}</Text>
+        <Text style={styles.status}>{t.registeredNote}</Text>
+        <Text style={styles.status}>{t.route}: {detail ? processingLabel() : t.processingPending}</Text>
+        {detail?.summary && <View style={styles.detailBlock}><Text style={styles.detailLabel}>{t.issueSummary}</Text><Text style={styles.detailText}>{detail.summary}</Text></View>}
+        {detail?.area_label && <View style={styles.detailBlock}><Text style={styles.detailLabel}>{t.incidentLocation}</Text><Text style={styles.detailText}>{detail.area_label}</Text></View>}
+        {detail?.department_name && <View style={styles.detailBlock}><Text style={styles.detailLabel}>{t.department}</Text><Text style={styles.detailText}>{detail.department_name}</Text></View>}
+        {detail?.routing_state === 'ASSIGNED' && <>
+          {detail.officer_name && <View style={styles.detailBlock}><Text style={styles.detailLabel}>{t.officer}</Text><Text style={styles.detailText}>{detail.officer_name}</Text></View>}
+          {detail.officer_designation && <View style={styles.detailBlock}><Text style={styles.detailLabel}>{t.designation}</Text><Text style={styles.detailText}>{detail.officer_designation}</Text></View>}
+          {detail.officer_public_email && <View style={styles.detailBlock}><Text style={styles.detailLabel}>{t.officialEmail}</Text><Text style={styles.detailText}>{detail.officer_public_email}</Text></View>}
+        </>}
+        {detail?.routing_state === 'PENDING' && <Text style={styles.status}>{t.assignmentPending}</Text>}
+        {!!detail?.routing_reason && <Text style={styles.status}>{detail.routing_reason}</Text>}
+        {detailUnavailable && <Text style={styles.status}>{t.detailUnavailable}</Text>}
         <Pressable accessibilityRole="button" onPress={() => router.replace('/my-grievances')} style={styles.primary}><Text style={styles.primaryText}>{t.myGrievances}</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => router.replace('/citizen')} style={styles.secondary}><Text style={styles.secondaryText}>{t.home}</Text></Pressable>
-        <Pressable accessibilityRole="button" onPress={() => { setMode(null); setReference(''); setDescription(''); setAttachment(null); setRecordingUri(null); setSeconds(0); }} style={styles.quietLink}><Text style={styles.quietText}>{t.createAgain}</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => { currentTicket.current = null; setTicketId(null); setDetail(null); setDetailUnavailable(false); setMode(null); setReference(''); setDescription(''); setAttachment(null); setRecordingUri(null); setSeconds(0); }} style={styles.quietLink}><Text style={styles.quietText}>{t.createAgain}</Text></Pressable>
       </View> : <>
         <View style={styles.formHead}><Text accessibilityRole="header" style={styles.formTitle}>{mode === 'VOICE' ? t.speak : t.type}</Text>
           <Pressable accessibilityRole="button" onPress={() => { setMode(null); setDescription(''); setRecordingUri(null); setSeconds(0); }}><Text style={styles.changeMethod}>{t.change}</Text></Pressable></View>
@@ -257,5 +300,5 @@ const styles = StyleSheet.create({
   attachmentRow: { marginTop: 3 }, attachmentButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 }, attachmentPlus: { color: colors.ink, fontSize: 22 }, attachmentText: { color: colors.ink, fontWeight: '600' }, attachmentPill: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, backgroundColor: '#F0F0F3', borderRadius: 9, maxWidth: '100%' }, attachmentName: { color: colors.ink, flexShrink: 1 }, remove: { color: colors.ink, fontSize: 20, fontWeight: '700', paddingHorizontal: 4 },
   primary: { minHeight: 52, backgroundColor: colors.lime, borderWidth: 1, borderColor: colors.ink, borderRadius: 10, alignItems: 'center', justifyContent: 'center', padding: 12, marginTop: 4 }, primaryText: { color: colors.ink, fontWeight: '700' },
   secondary: { minHeight: 44, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line, borderRadius: 10 }, secondaryText: { color: colors.ink, fontWeight: '600' },
-  disabled: { opacity: 0.55 }, error: { color: colors.error, backgroundColor: '#FFF1F1', padding: 12, borderRadius: 9, lineHeight: 20 }, success: { alignItems: 'center', gap: 13, paddingVertical: 18 }, check: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.softLime, alignItems: 'center', justifyContent: 'center' }, checkText: { color: colors.ink, fontSize: 29, fontWeight: '700' }, reference: { color: colors.ink, fontSize: 24, fontWeight: '700' }, status: { color: colors.muted, textAlign: 'center', lineHeight: 22 }, quietLink: { padding: 10 }, quietText: { color: colors.ink, textDecorationLine: 'underline' },
+  disabled: { opacity: 0.55 }, error: { color: colors.error, backgroundColor: '#FFF1F1', padding: 12, borderRadius: 9, lineHeight: 20 }, success: { alignItems: 'center', gap: 13, paddingVertical: 18 }, detailBlock: { alignSelf: 'stretch', gap: 3, padding: 11, backgroundColor: '#F7F9F0', borderWidth: 1, borderColor: '#DCE8BD', borderRadius: 9 }, detailLabel: { color: colors.muted, fontSize: 12, fontWeight: '600' }, detailText: { color: colors.ink, lineHeight: 21 }, check: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.softLime, alignItems: 'center', justifyContent: 'center' }, checkText: { color: colors.ink, fontSize: 29, fontWeight: '700' }, reference: { color: colors.ink, fontSize: 24, fontWeight: '700' }, status: { color: colors.muted, textAlign: 'center', lineHeight: 22 }, quietLink: { padding: 10 }, quietText: { color: colors.ink, textDecorationLine: 'underline' },
 });

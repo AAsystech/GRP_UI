@@ -203,14 +203,14 @@ export type IncidentLocation = {
 export type GrievanceRecord = {
   ticket_id: number;
   ticket_number: string;
-  title: string;
+  title: string | null;
   current_status: string;
   created_at: string;
-  description: string;
+  description: string | null;
   language_code: string;
   priority: string | null;
   incident_area_id: number | null;
-  area_label: string;
+  area_label: string | null;
   summary: string | null;
   department_name: string | null;
   officer_name: string | null;
@@ -219,6 +219,7 @@ export type GrievanceRecord = {
   routing_state: string | null;
   routing_reason: string | null;
   status_history: { status: string; changed_at: string }[];
+  processing_status: string | null;
 };
 
 export async function understandIntake(text: string, language: 'en' | 'te', externalAiConsent: boolean,
@@ -266,7 +267,15 @@ export async function submitGrievance(input: GrievanceTextSubmit | GrievanceVoic
   if (response.status === 409) throw new Error('submission_conflict');
   if (!response.ok) throw new Error('submit_unavailable');
   if (input.attachment && (response.status === 413 || response.status === 422)) throw new Error('attachment_invalid');
-  return await response.json() as { ticket_id: number; ticket_number: string; created: boolean; status: string; routing_state: string; attachment_stored: boolean };
+  return await response.json() as { ticket_id: number; ticket_number: string; created: boolean; status: string | null; routing_state: string | null; attachment_stored: boolean };
+}
+
+export async function getGrievanceDetail(ticketId: number): Promise<GrievanceRecord> {
+  const response = await fetch(`${apiBase}/api/v1/grievances/${ticketId}`, {
+    credentials: 'include', cache: 'no-store',
+  });
+  if (!response.ok) throw new Error(response.status === 401 ? 'session_expired' : 'detail_unavailable');
+  return await response.json() as GrievanceRecord;
 }
 
 export async function confirmGrievanceLocation(ticketId: number, areaId: number): Promise<void> {
