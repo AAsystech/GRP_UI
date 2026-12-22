@@ -41,7 +41,7 @@ export default function AdministratorHomeScreen() {
       if (!access.roles.includes('ADMINISTRATOR') || !access.permissions.includes('ADMIN_DASHBOARD')) {
         throw new Error('admin_access_denied');
       }
-      setDashboard(access); setOptions(references); setLanguage(access.preferred_language);
+      setDashboard(access); setOptions(references); setLanguage(access.preferred_language ?? 'en');
     } catch { setError(true); }
     finally { setLoading(false); }
   }, []);

@@ -19,7 +19,7 @@ export default function AdminCitizenScreen() {
   const [prefLanguage, setPrefLanguage] = useState<Lang>('en');
   const [working, setWorking] = useState(false);
   const [state, setState] = useState<'idle' | 'required' | 'failed' | 'success'>('idle');
-  useEffect(() => { getStaffDashboard().then((data) => setLanguage(data.preferred_language)).catch(() => undefined); }, []);
+  useEffect(() => { getStaffDashboard().then((data) => setLanguage(data.preferred_language ?? 'en')).catch(() => undefined); }, []);
   const t = words[language];
   const input = (key: keyof typeof values, label: string, keyboardType: 'default' | 'email-address' | 'phone-pad' = 'default') => <View style={styles.field} key={key}><Text style={styles.label}>{label}</Text><TextInput accessibilityLabel={label} style={styles.input} value={values[key]} onChangeText={(value) => setValues((old) => ({ ...old, [key]: value }))} keyboardType={keyboardType} autoCapitalize={keyboardType === 'default' ? 'words' : 'none'} /></View>;
   async function submit() {

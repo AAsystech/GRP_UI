@@ -28,7 +28,7 @@ export default function AdminStaffScreen() {
     let active = true;
     Promise.all([getAdminStaffOptions(), getStaffDashboard()]).then(([data, dashboard]) => {
       if (!active) return;
-      setOptions(data); setLanguage(dashboard.preferred_language);
+      setOptions(data); setLanguage(dashboard.preferred_language ?? 'en');
     }).catch(() => { if (active) setMessage('options'); }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);

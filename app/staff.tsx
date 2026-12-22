@@ -41,7 +41,7 @@ export default function StaffDashboardScreen() {
     setLoading(true); setError(false);
     try {
       const result = await getStaffDashboard();
-      setData(result); setLanguage(result.preferred_language);
+      setData(result); setLanguage(result.preferred_language ?? 'en');
     } catch { setError(true); }
     finally { setLoading(false); }
   }, []);
