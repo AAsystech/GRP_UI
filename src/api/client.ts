@@ -271,7 +271,7 @@ export async function searchIncidentLocations(query: string, language: 'en'|'te'
   return await response.json() as IncidentLocation[];
 }
 
-type GrievanceSubmitBase = { idempotency_key: string; language: 'en'|'te'; external_ai_consent: boolean;
+type GrievanceSubmitBase = { idempotency_key: string; language: 'en'|'te';
   source_channel: 'WEB'|'MOBILE'; attachment?: { file_name: string; content_type: 'image/jpeg'|'image/png'|'application/pdf'; content_base64: string } };
 type GrievanceTextSubmit = GrievanceSubmitBase & { input_mode: 'TEXT'; description: string };
 type GrievanceVoiceSubmit = GrievanceSubmitBase & { input_mode: 'VOICE'; audio_base64: string; audio_format: 'webm'|'m4a' };

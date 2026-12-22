@@ -21,7 +21,7 @@ function mockIdentityAndGrievances(page: Page,
     if (url.pathname.endsWith('/grievances') && route.request().method() === 'POST') {
       submit(route.request().postDataJSON() as RequestBody);
       return json({ ticket_id: 75, ticket_number: 'FZU-75', created: true,
-        status: 'OPEN', routing_state: 'PENDING_ROUTING' });
+        status: 'OPEN', routing_state: 'PENDING_ROUTING', attachment_stored: false });
     }
     if (url.pathname.endsWith('/grievances')) return json([{ ticket_id: 75,
       ticket_number: 'FZU-75', title: 'Synthetic water issue', current_status: 'OPEN',
@@ -47,14 +47,14 @@ test('citizen submits typed grievance once without pre-submission AI or location
   await expect(page.getByRole('button', { name: 'Understand with AI' })).toHaveCount(0);
   await expect(page.getByLabel('Where did this happen? (optional)')).toHaveCount(0);
   await expect(page.getByLabel('Title')).toHaveCount(0);
-  await page.getByRole('checkbox', { name: /I agree to send this grievance text/ }).click();
   await page.getByRole('button', { name: 'Submit grievance' }).click();
 
   await expect(page.getByText('FZU-75')).toBeVisible();
   expect(submitted).toHaveLength(1);
   expect(submitted[0]).toMatchObject({ input_mode: 'TEXT',
     description: 'Synthetic public park water tap is not working.',
-    language: 'en', external_ai_consent: true, source_channel: 'WEB' });
+    language: 'en', source_channel: 'WEB' });
+  expect(submitted[0]).not.toHaveProperty('external_ai_consent');
   expect(typeof submitted[0].idempotency_key).toBe('string');
   expect(submitted[0]).not.toHaveProperty('incident_area_id');
   expect(submitted[0]).not.toHaveProperty('title');
@@ -65,22 +65,6 @@ test('citizen submits typed grievance once without pre-submission AI or location
   await expect(page.getByText('Synthetic water supply interruption.')).toBeVisible();
 });
 
-test('citizen can register a grievance without granting external AI consent', async ({ page }) => {
-  const submitted: RequestBody[] = [];
-  await mockIdentityAndGrievances(page, (body) => submitted.push(body));
-
-  await page.goto('/citizen', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Submit grievance' }).click();
-  await page.getByRole('button', { name: 'Type', exact: true }).click();
-  await page.getByLabel('What happened?').fill('Synthetic road damage near the community hall.');
-  await page.getByRole('button', { name: 'Submit grievance' }).click();
-
-  await expect(page.getByText('FZU-75')).toBeVisible();
-  expect(submitted).toHaveLength(1);
-  expect(submitted[0]).toMatchObject({ input_mode: 'TEXT', external_ai_consent: false,
-    description: 'Synthetic road damage near the community hall.' });
-});
-
 test('citizen records and submits Telugu voice audio directly', async ({ page }) => {
   let submitted: RequestBody | undefined;
   await mockIdentityAndGrievances(page, (body) => { submitted = body; }, 'te');
@@ -88,7 +72,6 @@ test('citizen records and submits Telugu voice audio directly', async ({ page })
   await page.goto('/citizen', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Submit grievance|ఫిర్యాదు సమర్పించండి/ }).click();
   await page.getByRole('button').filter({ hasText: /ಮాట్లాడండి|మాట్లాడండి/ }).click();
-  await page.getByRole('checkbox').click();
   await page.getByRole('button').filter({ hasText: /రికార్డింగ్ ప్రారంభించండి/ }).click();
   await expect(page.getByRole('button').filter({ hasText: /రికార్డింగ్ ఆపండి/ })).toBeVisible();
   await page.waitForTimeout(800);
@@ -98,8 +81,10 @@ test('citizen records and submits Telugu voice audio directly', async ({ page })
   await submitButton.click();
 
   await expect(page.getByText('FZU-75')).toBeVisible();
-  expect(submitted).toMatchObject({ input_mode: 'VOICE', language: 'te', external_ai_consent: true,
+  expect(submitted).toMatchObject({ input_mode: 'VOICE', language: 'te', source_channel: 'WEB',
     audio_format: 'webm' });
+  expect(submitted).not.toHaveProperty('external_ai_consent');
+  expect(typeof submitted?.idempotency_key).toBe('string');
   expect(typeof submitted?.audio_base64).toBe('string');
   expect((submitted?.audio_base64 as string).length).toBeGreaterThan(0);
 });
