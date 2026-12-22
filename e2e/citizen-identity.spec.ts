@@ -2,8 +2,8 @@
 
 // Browser interaction test: backend responses are synthetic and cannot send OTPs.
 test('citizen registration, separate login, profile edit and email verification', async ({ page }) => {
-  const kinds = ['COUNTRY', 'STATE', 'DISTRICT', 'SUB_DISTRICT', 'LOCAL_BODY', 'VILLAGE'];
-  const labels = ['Country root', 'Test state', 'Test district', 'Test mandal', 'Test local body', 'Test village'];
+  const kinds = ['STATE', 'DISTRICT', 'SUB_DISTRICT', 'LOCAL_BODY', 'VILLAGE'];
+  const labels = ['Test state', 'Test district', 'Test mandal', 'Test local body', 'Test village'];
   let signedIn = false;
   let emailVerified = false;
   let firstName = 'Synthetic';

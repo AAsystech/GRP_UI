@@ -48,12 +48,9 @@ export function GeographyPicker({ language, onChange }: Props) {
     setError(false);
     setLevels([]);
     async function reload() {
-      const roots = await getAreas(country!.id, null, language);
-      const root = roots.find((item) => item.kind === 'COUNTRY');
-      if (!root) throw new Error('Missing country root');
       const nextLevels: AreaOption[][] = [];
       const nextSelected: AreaOption[] = [];
-      let children = await getAreas(country!.id, root.id, language);
+      let children = await getAreas(country!.id, null, language);
       for (let index = 0; ; index++) {
         nextLevels.push(children);
         const chosen = children.find((item) => item.id === selectedIds[index]);
